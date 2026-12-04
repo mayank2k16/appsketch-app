@@ -1,26 +1,34 @@
 import ExpoModulesCore
+import EXUpdates
 
-/// Stands in for expo-updates (which AppSketch does not ship) so a guest app's
-/// expo-constants reads the guest's manifest: `Constants.expoConfig` is then the
-/// guest's app.json. In AppSketch's own runtime it reports an embedded launch,
-/// so expo-constants keeps AppSketch's embedded config.
+/// Owns the `ExpoUpdates` name in every runtime. expo-updates ships its own
+/// module under that name, so this package is named `native-appsketch-host`:
+/// Expo autolinking registers modules in package-name order and the last one
+/// wins, so this module replaces expo-updates' one.
+///
+/// - In a guest app's runtime it hands the guest its own manifest, so the
+///   guest's `Constants.expoConfig` is its app.json, not AppSketch's.
+/// - In AppSketch's own runtime it returns expo-updates' real constants, so an
+///   OTA update's assets (`localAssets`) and config resolve as usual.
 public final class GuestUpdatesModule: Module {
   public func definition() -> ModuleDefinition {
     Name("ExpoUpdates")
 
     Constants { () -> [String: Any?] in
-      let manifest = GuestSession.shared.manifest(forBundleURL: self.appContext?.bundleURL)
-      return [
-        "isEnabled": false,
-        "isEmbeddedLaunch": manifest == nil,
-        "isUsingEmbeddedAssets": manifest == nil,
-        "manifestString": manifest,
-        "localAssets": [String: String](),
-        "isEmergencyLaunch": false,
-        "runtimeVersion": nil,
-        "channel": nil,
-        "updateId": nil,
-      ]
+      if let manifest = GuestSession.shared.manifest(forBundleURL: self.appContext?.bundleURL) {
+        return [
+          "isEnabled": false,
+          "isEmbeddedLaunch": false,
+          "isUsingEmbeddedAssets": false,
+          "manifestString": manifest,
+          "localAssets": [String: String](),
+          "isEmergencyLaunch": false,
+          "runtimeVersion": nil,
+          "channel": nil,
+          "updateId": nil,
+        ]
+      }
+      return AppController.sharedInstance.getConstantsForModule().toModuleConstantsMap()
     }
   }
 }

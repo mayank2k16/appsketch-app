@@ -18,6 +18,7 @@ Pod::Spec.new do |s|
   s.dependency 'ExpoModulesCore'
   s.dependency 'Expo'
   s.dependency 'ReactAppDependencyProvider'
+  s.dependency 'EXUpdates'
   install_modules_dependencies(s)
 
   s.source_files = "**/*.{h,m,swift}"

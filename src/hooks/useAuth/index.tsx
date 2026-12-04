@@ -9,6 +9,12 @@
 import { Env } from '@env';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as AuthSession from 'expo-auth-session';
+import {
+  GoogleSignin,
+  isErrorWithCode,
+  isSuccessResponse,
+  statusCodes,
+} from '@react-native-google-signin/google-signin';
 import * as WebBrowser from 'expo-web-browser';
 import * as React from 'react';
 import { Animated, Easing, Platform } from 'react-native';
@@ -454,6 +460,57 @@ function googleClientConfig() {
   };
 }
 
+/** Android signs in with Google's native account picker. Google blocks the
+ *  browser flow for Android apps (app-scheme redirects on a Web client, and
+ *  custom schemes on new Android clients). The native SDK matches this app by
+ *  package name + signing SHA-1 against the Android OAuth clients in the same
+ *  Google Cloud project as the Web client (appsketch-ai-auth). Play installs
+ *  are signed with Play's app-signing key, so that SHA-1 needs a client too.
+ *  The backend takes the access token, as on iOS. */
+let googleConfigured = false;
+async function signInWithGoogleAndroid(
+  setLoading: (v: boolean) => void,
+  onSuccess: () => void
+) {
+  setLoading(true);
+  try {
+    if (!googleConfigured) {
+      GoogleSignin.configure({
+        webClientId: Env.GOOGLE_OAUTH_CLIENT_ID,
+        scopes: ['openid', 'email', 'profile'],
+      });
+      googleConfigured = true;
+    }
+    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    // Always show the account picker rather than reusing the last account.
+    await GoogleSignin.signOut().catch(() => undefined);
+    const res = await GoogleSignin.signIn();
+    if (!isSuccessResponse(res)) return; // closed the picker
+    const { accessToken } = await GoogleSignin.getTokens();
+    if (!accessToken) throw new Error('no Google access token');
+    const data = await continueGoogle({ token: accessToken });
+    signInAfterVerify(data);
+    toast.success('Welcome to AppSketch! 👋');
+    onSuccess();
+  } catch (e) {
+    if (isErrorWithCode(e)) {
+      if (
+        e.code === statusCodes.SIGN_IN_CANCELLED ||
+        e.code === statusCodes.IN_PROGRESS
+      )
+        return;
+      if (e.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+        toast.error('Google Play services is needed for Google sign-in.');
+        return;
+      }
+    }
+    if (__DEV__) console.warn('[google-signin]', e);
+    toast.error('Google sign-in failed. Please try again.');
+  } finally {
+    setLoading(false);
+  }
+}
+
 export function useGoogleSignIn(onSuccess: () => void) {
   const [loading, setLoading] = React.useState(false);
   const cfg = React.useMemo(googleClientConfig, []);
@@ -511,8 +568,12 @@ export function useGoogleSignIn(onSuccess: () => void) {
       toast.error('Google Sign-In is not configured yet.');
       return;
     }
+    if (Platform.OS === 'android') {
+      void signInWithGoogleAndroid(setLoading, onSuccess);
+      return;
+    }
     void promptAsync();
-  }, [isConfigured, promptAsync]);
+  }, [isConfigured, promptAsync, onSuccess]);
 
   return { signInWithGoogle, loading, isConfigured, ready: Boolean(request) };
 }

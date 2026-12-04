@@ -3,7 +3,7 @@ import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import * as React from 'react';
 import {
@@ -41,6 +41,7 @@ import { useCoderQuota } from '@/lib/hooks/use-coder-quota';
 import { pickImageFromCamera } from '@/lib/media/pickFromCamera';
 import { toast } from '@/lib/toast';
 
+import { useOnScreen, type Zone } from '../on-screen';
 import { HOME_BRAND_RAMP, homeTheme } from '../theme/HomeTheme';
 import { type Idea, IdeaRail } from './idea-rail';
 
@@ -158,7 +159,22 @@ export const APP_TABS: {
  * JS-thread hiccup. Deriving from elapsed time means a late tick just
  * catches up to where it should already be — same tick rate, same number of
  * setState calls, no extra work added, just no accumulated drift. */
-function useTypewriter(phrases: string[], enabled: boolean): string {
+/** The prompt is on screen: Home is the focused tab and its hero (where the
+ *  prompt sits) hasn't scrolled away. Home stays mounted behind every other
+ *  tab, so without this its loops ran on every screen of the app. */
+const LiveZone = React.createContext<Zone | undefined>(undefined);
+
+function useHomeLive(): boolean {
+  const focused = useIsFocused();
+  const onScreen = useOnScreen(React.useContext(LiveZone));
+  return focused && onScreen;
+}
+
+function useTypewriter(
+  phrases: string[],
+  enabled: boolean,
+  paused: boolean
+): string {
   const [text, setText] = React.useState('');
 
   React.useEffect(() => {
@@ -166,6 +182,9 @@ function useTypewriter(phrases: string[], enabled: boolean): string {
       setText('');
       return;
     }
+    // Home is behind another tab or scrolled away: no ticks at all (each one
+    // is a React commit, 10-25 a second). The text stays where it was.
+    if (paused) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
     let phraseIndex = 0;
@@ -222,23 +241,24 @@ function useTypewriter(phrases: string[], enabled: boolean): string {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [phrases, enabled]);
+  }, [phrases, enabled, paused]);
 
   return text;
 }
 
 // Blinks on the UI thread. Was two React re-renders a second, forever, to
 // toggle the opacity of a single pipe character.
-function BlinkingCursor({ color }: { color: string }) {
+function BlinkingCursor({ color, paused }: { color: string; paused: boolean }) {
   const v = useSharedValue(1);
   React.useEffect(() => {
+    if (paused) return;
     v.value = withRepeat(
       withTiming(0, { duration: 500, easing: ReanimatedEasing.linear }),
       -1,
       true
     );
     return () => cancelAnimation(v);
-  }, [v]);
+  }, [v, paused]);
   const style = useAnimatedStyle(() => ({ opacity: v.value }));
   return <Reanimated.Text style={[{ color }, style]}>|</Reanimated.Text>;
 }
@@ -261,7 +281,8 @@ function TypewriterPlaceholder({
   color: string;
   textStyle: (typeof s)['input'];
 }) {
-  const text = useTypewriter(phrases, enabled);
+  const paused = !useHomeLive();
+  const text = useTypewriter(phrases, enabled, paused);
   if (!enabled) return null;
   return (
     <View
@@ -272,7 +293,7 @@ function TypewriterPlaceholder({
     >
       <Text style={[textStyle, { color }]}>
         {text}
-        <BlinkingCursor color={color} />
+        <BlinkingCursor color={color} paused={paused} />
       </Text>
     </View>
   );
@@ -330,9 +351,14 @@ function PromptRing({
     lift.value = withTiming(isDark || focused ? 1 : 0.8, { duration: 220 });
   }, [focused, isDark, lift]);
   const style = useAnimatedStyle(() => ({ opacity: lift.value }));
+  const paused = !useHomeLive();
   if (isDark) {
     return (
-      <RotatingBorderGradient colors={ringColors} locations={RING_STOPS} />
+      <RotatingBorderGradient
+        colors={ringColors}
+        locations={RING_STOPS}
+        paused={paused}
+      />
     );
   }
   return (
@@ -344,6 +370,7 @@ function PromptRing({
         colors={WHITE_RING}
         locations={RING_STOPS}
         durationMs={6000}
+        paused={paused}
       />
     </Reanimated.View>
   );
@@ -449,7 +476,7 @@ export function fmtContext(tokens: number): string {
   return `${tokens} ctx`;
 }
 
-export function AgentV2({
+function AgentV2Body({
   onAttachPress,
   onSendPress,
   showSuggestions = true,
@@ -1126,3 +1153,17 @@ const s = StyleSheet.create({
 });
 
 export default AgentV2;
+
+/** `liveZone`: the Home zone this prompt sits in. Its looping placeholder and
+ *  ring pause while that zone is scrolled off screen (and always while the
+ *  screen isn't focused). */
+export function AgentV2({
+  liveZone,
+  ...props
+}: React.ComponentProps<typeof AgentV2Body> & { liveZone?: Zone }) {
+  return (
+    <LiveZone.Provider value={liveZone}>
+      <AgentV2Body {...props} />
+    </LiveZone.Provider>
+  );
+}

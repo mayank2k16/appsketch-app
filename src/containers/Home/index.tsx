@@ -70,7 +70,7 @@ function HomeTop({
           );
         }}
       >
-        <AgentV2 inputRef={promptRef} />
+        <AgentV2 inputRef={promptRef} liveZone="hero" />
       </View>
     </View>
   );

@@ -7,6 +7,7 @@ import { pageTheme } from '../theme';
 import { About } from './about';
 import { Comments } from './comments';
 import { DetailsHeader } from './header';
+import { Included } from './included';
 import { Info } from './info';
 import { Ratings } from './ratings';
 import { Related } from './related';
@@ -44,6 +45,7 @@ export function AppDetails({
         tags={code.tags ?? []}
         t={t}
       />
+      <Included detail={detail} t={t} />
       {loading ? (
         <ActivityIndicator style={{ marginTop: 20 }} color={t.muted} />
       ) : null}

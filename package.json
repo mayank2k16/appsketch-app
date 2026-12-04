@@ -51,6 +51,7 @@
     "@react-native-community/datetimepicker": "9.1.0",
     "@react-native-firebase/app": "^24.1.1",
     "@react-native-firebase/messaging": "^24.1.1",
+    "@react-native-google-signin/google-signin": "17.0.0",
     "@react-native-masked-view/masked-view": "0.3.2",
     "@rivascva/react-native-code-editor": "^1.2.2",
     "@shopify/flash-list": "2.0.2",
@@ -87,6 +88,7 @@
     "expo-splash-screen": "~57.0.10",
     "expo-status-bar": "~57.0.1",
     "expo-system-ui": "~57.0.4",
+    "expo-updates": "~57.0.29",
     "expo-video": "~57.0.5",
     "expo-web-browser": "~57.0.3",
     "i18next": "^23.14.0",
@@ -196,6 +198,12 @@
       "exclude": [
         "eslint-config-expo"
       ]
+    }
+  },
+  "reanimated": {
+    "staticFeatureFlags": {
+      "ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS": true,
+      "IOS_SYNCHRONOUSLY_UPDATE_UI_PROPS": true
     }
   }
 }

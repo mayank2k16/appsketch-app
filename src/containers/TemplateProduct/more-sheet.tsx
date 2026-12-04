@@ -11,14 +11,16 @@ import type { MarketTemplate } from '@/api/templates';
 import { PressableScale } from '@/components/ui';
 import { F } from '@/lib/fonts';
 
+import { AppDetails } from './app-details';
 import { BOX_RADIUS, type Geometry, GUTTER } from './geometry';
 import { TemplateInfo } from './template-info';
 import type { PageTheme } from './theme';
 
 /**
- * "More" from the details box: everything the box leaves out — the full
- * description, tags and an ecosystem's apps — in a card that rises over the
- * box. A tap outside or "Done" closes it.
+ * "More" from the details box: everything the box leaves out — for a
+ * published app the full detail page (what's included, ratings, comments,
+ * information), else the description, tags and ecosystem apps — in a card
+ * that rises over the box. A tap outside or "Done" closes it.
  */
 
 type Props = {
@@ -52,7 +54,7 @@ export function MoreSheet({ template, g, t, dark, onClose }: Props) {
           s.card,
           {
             bottom,
-            maxHeight: g.H * 0.72,
+            maxHeight: g.H * 0.86,
             backgroundColor: t.panel,
             borderColor: t.panelEdge,
           },
@@ -62,7 +64,14 @@ export function MoreSheet({ template, g, t, dark, onClose }: Props) {
           contentContainerStyle={s.content}
           showsVerticalScrollIndicator={false}
         >
-          <TemplateInfo template={template} t={t} dark={dark} />
+          {template.kind === 'code' ? (
+            // The whole detail page, as a mobile app shows under its
+            // screenshots: about, what's included, ratings, comments,
+            // related and information (the website's template page).
+            <AppDetails template={template} dark={dark} enabled />
+          ) : (
+            <TemplateInfo template={template} t={t} dark={dark} />
+          )}
         </ScrollView>
         <PressableScale
           onPress={onClose}

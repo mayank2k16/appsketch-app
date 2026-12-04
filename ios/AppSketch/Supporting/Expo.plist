@@ -7,8 +7,17 @@
     <key>EXUpdatesEnableBsdiffPatchSupport</key>
     <true/>
     <key>EXUpdatesEnabled</key>
-    <false/>
+    <true/>
     <key>EXUpdatesLaunchWaitMs</key>
     <integer>0</integer>
+    <key>EXUpdatesRequestHeaders</key>
+    <dict>
+      <key>expo-channel-name</key>
+      <string>production</string>
+    </dict>
+    <key>EXUpdatesRuntimeVersion</key>
+    <string>8.0.0</string>
+    <key>EXUpdatesURL</key>
+    <string>https://u.expo.dev/af3e8c7a-633b-49cb-bae9-101adf3d12b5</string>
   </dict>
 </plist>

@@ -48,7 +48,11 @@ function Layer({
     return { opacity: Math.min(1, Math.max(0, 1.3 - d * 1.3)) };
   });
   return (
-    <Reanimated.View style={[StyleSheet.absoluteFill, style]}>
+    // Static content, only opacity animates: iOS composites a cached bitmap.
+    <Reanimated.View
+      shouldRasterizeIOS
+      style={[StyleSheet.absoluteFill, style]}
+    >
       {children}
     </Reanimated.View>
   );

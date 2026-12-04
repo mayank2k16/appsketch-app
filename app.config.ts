@@ -95,8 +95,17 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     // 'automatic' lets the in-app choice drive native chrome (alerts,
     // keyboard, pickers) through Appearance.setColorScheme.
     userInterfaceStyle: 'automatic',
+    // OTA (EAS Update, project @appsketchai/appsketch-ai). JS-only changes
+    // ship with `eas update --channel production`; anything native needs a
+    // store build with a new `version` (the runtime is the app version).
+    // The native copies of these settings live in ios/AppSketch/Supporting/
+    // Expo.plist and AndroidManifest.xml (native dirs are hand-edited).
+    runtimeVersion: { policy: 'appVersion' },
     updates: {
+      url: `https://u.expo.dev/${Env.EAS_PROJECT_ID}`,
       fallbackToCacheTimeout: 0,
+      checkAutomatically: 'ON_LOAD',
+      requestHeaders: { 'expo-channel-name': 'production' },
     },
     assetBundlePatterns: ['**/*'],
     ios: {

@@ -18,15 +18,20 @@ export function Info({
   t: PageTheme;
 }) {
   const eco = detail?.ecosystem;
+  const mobile = detail?.app_type === 'mobile';
   const rows = [
+    ['Provider', 'AppSketch'],
     ['Category', detail?.category || '—'],
-    ['Type', detail?.app_type === 'mobile' ? 'Mobile app' : 'Website'],
+    ['Type', mobile ? 'Mobile app' : 'Website'],
+    [
+      'Works on',
+      mobile ? 'iPhone and Android' : 'Any browser, desktop and phone',
+    ],
     ['Updated', shortDate(detail?.updated_on) || '—'],
     ['Screens', String(screens)],
     eco?.name
       ? ['Ecosystem', `${eco.name} · ${eco.apps?.length ?? 0} apps`]
       : null,
-    ['Made with', 'AppSketch'],
   ].filter(Boolean) as [string, string][];
   return (
     <Section title="Information" t={t}>

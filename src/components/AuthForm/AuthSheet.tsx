@@ -171,7 +171,7 @@ export function AuthSheet({
                   <Text style={[as.sub, { color: c.sub }]}>
                     {authState?.otpSentVia === 'email'
                       ? `A code has been sent to ${authState?.email ?? 'your email'}. Check your inbox.`
-                      : `You'll receive a voice call with your OTP on ${authState?.phone ?? 'your number'}.`}
+                      : `We've sent an SMS with your OTP to ${authState?.phone ?? 'your number'}.`}
                   </Text>
                   <View style={{ height: 28 }} />
                   <OtpInput value={otp} onChangeText={setOtp} onSubmit={() => handleVerifyOtp()} />

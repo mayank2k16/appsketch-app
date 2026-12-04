@@ -165,6 +165,8 @@ function TwinkleLayer({
 
   return (
     <Reanimated.View
+      // Static pattern, only opacity animates: iOS composites a cached bitmap.
+      shouldRasterizeIOS
       style={[StyleSheet.absoluteFill, style]}
       pointerEvents="none"
     >

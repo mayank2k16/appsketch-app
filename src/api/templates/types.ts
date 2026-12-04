@@ -134,7 +134,52 @@ export type TemplateRatings = {
   histogram: Record<'1' | '2' | '3' | '4' | '5', number>;
 };
 
-export type CodeTemplateDetail = CodeTemplate & {
+/** A card pill ("CMS", "Admin panel", "Full backend"…). */
+export type TemplatePill = { key: string; label: string };
+
+/** What the backend read from the app's own code (builder/gallery). */
+export type TemplateProfile = {
+  framework?: string;
+  pages?: number;
+  admin_pages?: number;
+  tables?: number;
+  apis?: number;
+  integrations?: number;
+  has_admin?: boolean;
+  has_server?: boolean;
+};
+
+export type IncludedItem = { kind: string; label: string; detail?: string };
+
+/** One "What's included" area: frontend pages, admin & CMS, backend,
+ *  integrations. */
+export type IncludedArea = {
+  area: string;
+  title: string;
+  items: IncludedItem[];
+};
+
+/** One app of an ecosystem, as the detail API sends it. */
+export type EcosystemApp = {
+  id: number;
+  uuid?: string;
+  title: string;
+  app_type?: string;
+  label?: string;
+  is_home?: boolean;
+  description?: string;
+  thumbnail_url?: string;
+  screenshots?: { url: string; caption?: string; device?: string }[];
+  pills?: TemplatePill[];
+  profile?: TemplateProfile | null;
+  included?: IncludedArea[];
+};
+
+export type CodeTemplateDetail = Omit<CodeTemplate, 'ecosystem'> & {
+  ecosystem?: { id?: number; name?: string; apps?: EcosystemApp[] } | null;
+  pills?: TemplatePill[];
+  profile?: TemplateProfile | null;
+  included?: IncludedArea[];
   long_description?: string;
   features?: string[];
   updated_on?: string;

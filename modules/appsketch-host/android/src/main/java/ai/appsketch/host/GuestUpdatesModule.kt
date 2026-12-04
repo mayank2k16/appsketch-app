@@ -2,12 +2,18 @@ package ai.appsketch.host
 
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.updates.UpdatesController
 
 /**
- * Stands in for expo-updates (which AppSketch does not ship) so a guest app's
- * expo-constants reads the guest's manifest: `Constants.expoConfig` is then the
- * guest's app.json. In AppSketch's own runtime it reports an embedded launch,
- * which makes expo-constants fall back to AppSketch's embedded config as usual.
+ * Owns the `ExpoUpdates` name in every runtime. expo-updates ships its own
+ * module under that name, so this package is named `native-appsketch-host`:
+ * Expo autolinking registers modules in package-name order and the last one
+ * wins, so this module replaces expo-updates' one.
+ *
+ * - In a guest app's runtime it hands the guest its own manifest, so the
+ *   guest's `Constants.expoConfig` is its app.json, not AppSketch's.
+ * - In AppSketch's own runtime it returns expo-updates' real constants, so an
+ *   OTA update's assets (`localAssets`) and config resolve as usual.
  */
 class GuestUpdatesModule : Module() {
   override fun definition() = ModuleDefinition {
@@ -15,17 +21,21 @@ class GuestUpdatesModule : Module() {
 
     Constants {
       val manifest = GuestSession.manifestFor(appContext.reactContext as? com.facebook.react.bridge.ReactContext)
-      mapOf(
-        "isEnabled" to false,
-        "isEmbeddedLaunch" to (manifest == null),
-        "isUsingEmbeddedAssets" to (manifest == null),
-        "manifestString" to manifest,
-        "localAssets" to emptyMap<String, String>(),
-        "isEmergencyLaunch" to false,
-        "runtimeVersion" to null,
-        "channel" to null,
-        "updateId" to null
-      )
+      if (manifest != null) {
+        mapOf(
+          "isEnabled" to false,
+          "isEmbeddedLaunch" to false,
+          "isUsingEmbeddedAssets" to false,
+          "manifestString" to manifest,
+          "localAssets" to emptyMap<String, String>(),
+          "isEmergencyLaunch" to false,
+          "runtimeVersion" to null,
+          "channel" to null,
+          "updateId" to null
+        )
+      } else {
+        UpdatesController.instance.getConstantsForModule().toModuleConstantsMap()
+      }
     }
   }
 }

@@ -120,7 +120,7 @@ function Shade({
     return { opacity: Math.min(1, Math.max(0, 1.25 - d * 1.25)) };
   });
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, style]}>
+    <Animated.View shouldRasterizeIOS style={[StyleSheet.absoluteFill, style]}>
       <Glow color={color} />
     </Animated.View>
   );
@@ -163,6 +163,7 @@ function PoolView({
   }));
   return (
     <Animated.View
+      shouldRasterizeIOS
       style={[
         styles.pool,
         {

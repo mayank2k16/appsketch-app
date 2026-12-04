@@ -38,8 +38,8 @@ require('dotenv').config({
 const BUNDLE_ID = 'com.appsketch-ai.app'; // ios bundle id
 const PACKAGE = 'com.appsketchai.app'; // android package name
 const NAME = 'AppSketch'; // app name
-const EXPO_ACCOUNT_OWNER = 'appsketch'; // expo account owner
-const EAS_PROJECT_ID = 'c3e1075b-6fe7-4686-aa49-35b46a229044'; // eas project id
+const EXPO_ACCOUNT_OWNER = 'appsketchai'; // expo account owner
+const EAS_PROJECT_ID = 'af3e8c7a-633b-49cb-bae9-101adf3d12b5'; // eas project id
 const SCHEME = 'appsketch-ecommerce'; // app scheme
 const GOOGLE_OAUTH_CLIENT_ID = '515244910109-41eiia8oq553c2d1jrc1j9bsik2hnbim.apps.googleusercontent.com';
 // iOS-type OAuth client (project appsketch-ai-auth, bundle com.appsketch-ai.app).

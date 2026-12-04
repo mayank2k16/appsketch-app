@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import Reanimated, {
   cancelAnimation,
   Easing as ReanimatedEasing,
@@ -40,19 +40,28 @@ export function RotatingBorderGradient({
   colors,
   locations,
   durationMs = DEFAULT_SPIN_MS,
+  paused = false,
 }: {
   colors: [string, string, ...string[]];
   locations: [number, number, ...number[]];
   /** Time for one full turn. Longer reads calmer; the tab bar runs slower
    *  than the prompt card because it is on screen on every single route. */
   durationMs?: number;
+  /** Holds the ring where it is (e.g. its screen isn't showing). */
+  paused?: boolean;
 }) {
   const [box, setBox] = React.useState({ width: 0, height: 0 });
   const rotation = useSharedValue(0);
+  const active = useAppActive();
+  const running = active && !paused;
 
   React.useEffect(() => {
+    if (!running) return;
+    // Resume from the current angle so a pause never makes the ring jump.
+    const from = rotation.value % 360;
+    rotation.value = from;
     rotation.value = withRepeat(
-      withTiming(360, {
+      withTiming(from + 360, {
         duration: durationMs,
         easing: ReanimatedEasing.linear,
       }),
@@ -60,7 +69,7 @@ export function RotatingBorderGradient({
       false
     );
     return () => cancelAnimation(rotation);
-  }, [rotation, durationMs]);
+  }, [rotation, durationMs, running]);
 
   const spinStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${rotation.value}deg` }],
@@ -76,6 +85,10 @@ export function RotatingBorderGradient({
     >
       {box.width > 0 && (
         <Reanimated.View
+          // The gradient never changes, only the rotation: keep it as a
+          // cached GPU texture so each frame composites instead of redrawing.
+          renderToHardwareTextureAndroid
+          shouldRasterizeIOS
           style={[
             {
               position: 'absolute',
@@ -98,4 +111,19 @@ export function RotatingBorderGradient({
       )}
     </View>
   );
+}
+
+/** False while the app is in the background, so the forever-spinning rings
+ *  stop ticking when nobody can see them. */
+function useAppActive() {
+  const [active, setActive] = React.useState(
+    AppState.currentState !== 'background'
+  );
+  React.useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) =>
+      setActive(st === 'active')
+    );
+    return () => sub.remove();
+  }, []);
+  return active;
 }

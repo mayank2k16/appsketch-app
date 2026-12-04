@@ -10,17 +10,35 @@ import { buildFeed, type TypeWord } from './recipes';
 import { resetRise } from './rows';
 
 /**
- * The studio's data: every published template in one request (the gallery
- * holds a couple of hundred — one small JSON), its categories with counts,
+ * The studio's data: every published template (paged by the server's
+ * 200-per-request cap), its categories with counts,
  * the selected category, and that category's bento feed. The feed is built
  * whole (it is just data); the list virtualises what is actually rendered.
  */
 
 const ALL = 'All';
 
+/** The server caps one page at 200 (the gallery has more), so the first
+ *  page says how many there are and the rest come in parallel. */
+const PAGE = 200;
+
 async function fetchStudio(): Promise<MarketTemplate[]> {
-  const page = await fetchCodeTemplates({ limit: 400, offset: 0 });
-  return page.results
+  const first = await fetchCodeTemplates({ limit: PAGE, offset: 0 });
+  const offsets: number[] = [];
+  for (
+    let o = first.results.length;
+    o < first.count && first.results.length > 0;
+    o += first.results.length
+  ) {
+    offsets.push(o);
+  }
+  const rest = await Promise.all(
+    offsets.map((offset) => fetchCodeTemplates({ limit: PAGE, offset }))
+  );
+  const seen = new Set<number>();
+  return [first, ...rest]
+    .flatMap((p) => p.results)
+    .filter((t) => (seen.has(t.id) ? false : (seen.add(t.id), true)))
     .map((t) => ({ ...t, kind: 'code' as const, key: `code-${t.id}` }))
     .filter((t) => !!thumbOf(t));
 }
