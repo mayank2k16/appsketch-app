@@ -2,14 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused } from 'expo-router';
 import * as React from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, {
-  cancelAnimation,
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { cubicBezier } from 'react-native-reanimated';
 import Svg, { Ellipse, Path } from 'react-native-svg';
 
 import { useOnScreen } from '../on-screen';
@@ -32,30 +25,28 @@ import type { Story } from './stories';
  */
 
 const FLOAT_MS = 3600;
+const EASE_IN_OUT_SINE = cubicBezier(0.37, 0, 0.63, 1);
 
+const FLOAT = {
+  from: { transform: [{ translateY: 2 }] },
+  to: { transform: [{ translateY: -2 }] },
+};
+
+/** A CSS animation (native, no JavaScript per frame); frozen in place while
+ *  Home is blurred or the showcase is off screen. */
 function useFloat() {
   // Only while Home is focused AND the showcase is on screen.
   const focused = useIsFocused();
   const shown = useOnScreen('showcase');
   const on = focused && shown;
-  const p = useSharedValue(0);
-  React.useEffect(() => {
-    if (!on) {
-      cancelAnimation(p);
-      return;
-    }
-    p.set(
-      withRepeat(
-        withTiming(1, { duration: FLOAT_MS, easing: Easing.inOut(Easing.sin) }),
-        -1,
-        true
-      )
-    );
-    return () => cancelAnimation(p);
-  }, [on, p]);
-  return useAnimatedStyle(() => ({
-    transform: [{ translateY: 2 - p.value * 4 }],
-  }));
+  return {
+    animationName: FLOAT,
+    animationDuration: FLOAT_MS,
+    animationDirection: 'alternate' as const,
+    animationIterationCount: 'infinite' as const,
+    animationTimingFunction: EASE_IN_OUT_SINE,
+    animationPlayState: on ? ('running' as const) : ('paused' as const),
+  };
 }
 
 type Sheet = { x: number; y: number; w: number; h: number; r: string };

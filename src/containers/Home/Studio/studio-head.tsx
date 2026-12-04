@@ -12,7 +12,7 @@ import {
 import { PressableScale } from '@/components/ui';
 import { F } from '@/lib/fonts';
 
-import { ReelHeader } from '../TemplateReel/reel-header';
+import { useRouter } from 'expo-router';
 import type { HomeColors } from '../theme/HomeTheme';
 import type { StudioCategory } from './use-studio';
 
@@ -46,6 +46,35 @@ const Chip = React.memo(function Chip({
         {cat.count}
       </Text>
     </PressableScale>
+  );
+});
+
+/** The templates' introduction, before the search and the category rail,
+ *  with a "See all" link to the full gallery. */
+const Intro = React.memo(function Intro({ t }: { t: HomeColors }) {
+  const router = useRouter();
+  return (
+    <View style={s.intro}>
+      <View style={s.introHead}>
+        <Text style={[s.introTitle, { color: t.text }]}>
+          Start from something extraordinary
+        </Text>
+        <PressableScale
+          accessibilityLabel="See all templates"
+          hitSlop={10}
+          onPress={() => router.navigate('/marketplace')}
+          style={s.seeAll}
+        >
+          <Text style={[s.seeAllText, { color: t.textSub }]}>See all</Text>
+          <Ionicons name="chevron-forward" size={13} color={t.textSub} />
+        </PressableScale>
+      </View>
+      <Text style={[s.introBody, { color: t.textSub }]}>
+        Run your entire business with 350+ Templates available with fully
+        functional CMS, admin panel, backend with 100+ Features. You can select
+        any template, customise with AI, and deploy it on your own server.
+      </Text>
+    </View>
   );
 });
 
@@ -186,7 +215,16 @@ export const StudioHead = React.memo(function StudioHead({
   }, [category, xs]);
   return (
     <View style={s.root}>
-      <ReelHeader t={t} />
+      <Intro t={t} />
+      <View onLayout={(e) => onSearchY?.(e.nativeEvent.layout.y)}>
+        <SearchBar
+          dark={dark}
+          query={query}
+          onQuery={onQuery}
+          onClear={onClear}
+          inputRef={searchRef}
+        />
+      </View>
       <ScrollView
         ref={rail}
         horizontal
@@ -207,15 +245,6 @@ export const StudioHead = React.memo(function StudioHead({
           </View>
         ))}
       </ScrollView>
-      <View onLayout={(e) => onSearchY?.(e.nativeEvent.layout.y)}>
-        <SearchBar
-          dark={dark}
-          query={query}
-          onQuery={onQuery}
-          onClear={onClear}
-          inputRef={searchRef}
-        />
-      </View>
       {empty ? (
         <Text style={[s.empty, { color: dark ? '#A1A1A6' : '#6B6B70' }]}>
           No exact match for “{query.trim()}”. Related templates:
@@ -226,6 +255,23 @@ export const StudioHead = React.memo(function StudioHead({
 });
 
 const s = StyleSheet.create({
+  intro: { paddingHorizontal: 16, gap: 8 },
+  introHead: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  introTitle: {
+    flex: 1,
+    fontFamily: F.sans800,
+    fontSize: 24,
+    lineHeight: 29,
+    letterSpacing: -0.5,
+  },
+  seeAll: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 6 },
+  seeAllText: { fontFamily: F.sans500, fontSize: 13 },
+  introBody: { fontFamily: F.sans400, fontSize: 15, lineHeight: 22 },
   root: { gap: 10, paddingBottom: 12 },
   rail: { paddingHorizontal: 8, gap: 6 },
   chip: {

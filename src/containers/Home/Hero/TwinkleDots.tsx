@@ -1,15 +1,7 @@
 import { useIsFocused } from 'expo-router';
 import * as React from 'react';
 import { StyleSheet, View } from 'react-native';
-import Reanimated, {
-  cancelAnimation,
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
+import Reanimated, { cubicBezier } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg';
 
 // Every dot on screen twinkles, exactly as before — but the field is painted
@@ -101,34 +93,35 @@ type Props = {
   live?: boolean;
 };
 
-/** One layer's opacity, base → peak and back, frozen while not `live`. */
+/** Sine in-out as a cubic-bézier (easeInOutSine): the curve the twinkle
+ *  always used, in a form the native animation engine runs by itself. */
+export const EASE_IN_OUT_SINE = cubicBezier(0.37, 0, 0.63, 1);
+
+/**
+ * One layer's opacity, base → peak and back, forever; frozen in place while
+ * not `live`. A CSS animation (Reanimated 4): it runs in native code — on
+ * iOS in Core Animation's render server — with no JavaScript per frame. It
+ * used to be a worklet re-run on the UI thread every frame, for each of up to
+ * 32 dot layers on Home.
+ */
 function useTwinkle(index: number, live: boolean, [lo, hi]: [number, number]) {
-  const v = useSharedValue(0);
-
-  React.useEffect(() => {
-    if (!live) {
-      cancelAnimation(v);
-      return;
-    }
-    // Staggered durations and delays keep the three layers permanently out of
-    // phase, so the field shimmers instead of pulsing as one sheet.
-    v.value = withDelay(
-      index * 900,
-      withRepeat(
-        withTiming(1, {
-          duration: 1900 + index * 650,
-          easing: Easing.inOut(Easing.sin),
-        }),
-        -1,
-        true
-      )
-    );
-    return () => cancelAnimation(v);
-  }, [v, index, live]);
-
-  return useAnimatedStyle(() => ({
-    opacity: lo + (hi - lo) * v.value,
-  }));
+  const name = React.useMemo(
+    () => ({ from: { opacity: lo }, to: { opacity: hi } }),
+    [lo, hi]
+  );
+  return {
+    opacity: lo,
+    animationName: name,
+    // Staggered durations and delays keep the three layers permanently out
+    // of phase, so the field shimmers instead of pulsing as one sheet.
+    animationDuration: 1900 + index * 650,
+    animationDelay: index * 900,
+    animationDirection: 'alternate' as const,
+    animationIterationCount: 'infinite' as const,
+    animationTimingFunction: EASE_IN_OUT_SINE,
+    animationFillMode: 'backwards' as const,
+    animationPlayState: live ? ('running' as const) : ('paused' as const),
+  };
 }
 
 function TwinkleLayer({
@@ -165,8 +158,6 @@ function TwinkleLayer({
 
   return (
     <Reanimated.View
-      // Static pattern, only opacity animates: iOS composites a cached bitmap.
-      shouldRasterizeIOS
       style={[StyleSheet.absoluteFill, style]}
       pointerEvents="none"
     >

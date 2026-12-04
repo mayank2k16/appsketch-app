@@ -224,6 +224,10 @@ export function StudioFeed(props: Props) {
         showsVerticalScrollIndicator={false}
         bounces={false}
         drawDistance={TALL * 2}
+        // 15 row recipes, each with its own recycle pool: without a cap,
+        // every type kept its scrolled-off rows (images, text, frames)
+        // mounted, and memory grew the deeper the feed was scrolled.
+        maxItemsInRecyclePool={3}
         extraData={actions}
         onScroll={(e) => liveBudget.onScroll(e.nativeEvent.contentOffset.y)}
         onScrollEndDrag={header.snap}

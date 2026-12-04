@@ -1,14 +1,7 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import * as React from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
-import Reanimated, {
-  cancelAnimation,
-  Easing as ReanimatedEasing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
+import Reanimated from 'react-native-reanimated';
 
 /**
  * The lit gradient edge, spinning clockwise forever.
@@ -35,6 +28,10 @@ import { LinearGradient } from 'expo-linear-gradient';
  * border everywhere.
  */
 const DEFAULT_SPIN_MS = 6000;
+const SPIN = {
+  from: { transform: [{ rotate: '0deg' }] },
+  to: { transform: [{ rotate: '360deg' }] },
+};
 
 export function RotatingBorderGradient({
   colors,
@@ -51,29 +48,18 @@ export function RotatingBorderGradient({
   paused?: boolean;
 }) {
   const [box, setBox] = React.useState({ width: 0, height: 0 });
-  const rotation = useSharedValue(0);
   const active = useAppActive();
   const running = active && !paused;
-
-  React.useEffect(() => {
-    if (!running) return;
-    // Resume from the current angle so a pause never makes the ring jump.
-    const from = rotation.value % 360;
-    rotation.value = from;
-    rotation.value = withRepeat(
-      withTiming(from + 360, {
-        duration: durationMs,
-        easing: ReanimatedEasing.linear,
-      }),
-      -1,
-      false
-    );
-    return () => cancelAnimation(rotation);
-  }, [rotation, durationMs, running]);
-
-  const spinStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${rotation.value}deg` }],
-  }));
+  // A CSS animation: the spin runs in native code with no JavaScript per
+  // frame (it was a worklet re-run on the UI thread every frame, on every
+  // screen, for the tab bar). Paused, it holds its angle and resumes there.
+  const spinStyle = {
+    animationName: SPIN,
+    animationDuration: durationMs,
+    animationIterationCount: 'infinite' as const,
+    animationTimingFunction: 'linear' as const,
+    animationPlayState: running ? ('running' as const) : ('paused' as const),
+  };
 
   const diag = Math.ceil(Math.hypot(box.width, box.height)) + 2;
 
@@ -85,10 +71,10 @@ export function RotatingBorderGradient({
     >
       {box.width > 0 && (
         <Reanimated.View
-          // The gradient never changes, only the rotation: keep it as a
-          // cached GPU texture so each frame composites instead of redrawing.
+          // Android: the gradient never changes, only the rotation — keep it
+          // as a GPU texture. (iOS: CAGradientLayer rotates without a bitmap;
+          // rasterizing it only added one.)
           renderToHardwareTextureAndroid
-          shouldRasterizeIOS
           style={[
             {
               position: 'absolute',

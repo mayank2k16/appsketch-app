@@ -2,13 +2,8 @@ import { Image as ExpoImage } from 'expo-image';
 import * as React from 'react';
 import { Dimensions, StyleSheet, View } from 'react-native';
 import ReAnimated, {
-  cancelAnimation,
-  Easing,
   type SharedValue,
   useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
 } from 'react-native-reanimated';
 
 const { width, height } = Dimensions.get('window');
@@ -121,24 +116,6 @@ function Tile({
   );
 }
 
-/** One column's loop: 0 → 1 over the time its screens take to scroll by
- *  once at REEL_SPEED, then again, forever (linear, on the UI thread). */
-function useReel(period: number) {
-  const t = useSharedValue(0);
-  React.useEffect(() => {
-    t.value = withRepeat(
-      withTiming(1, {
-        duration: (period / REEL_SPEED) * 1000,
-        easing: Easing.linear,
-      }),
-      -1,
-      false
-    );
-    return () => cancelAnimation(t);
-  }, [t, period]);
-  return t;
-}
-
 function Column({
   col,
   clock,
@@ -152,17 +129,27 @@ function Column({
   // One full set of this column's screens: shifting by exactly this much
   // lands on an identical picture, so the wrap is invisible.
   const period = screens.length * (TILE_H + GAP);
-  const reel = useReel(period);
   const up = DRIFT_DIR[col] < 0;
-  const style = useAnimatedStyle(() => ({
-    transform: [
-      {
-        // Both directions stay within one set: up 0 → -period, down
-        // -period → 0.
-        translateY: STAGGER[col] - (up ? reel.value : 1 - reel.value) * period,
+  // The endless reel: a linear CSS animation (native, no JavaScript per
+  // frame), one set of screens per loop at REEL_SPEED. Both directions stay
+  // within one set: up 0 → -period, down -period → 0.
+  const reel = React.useMemo(
+    () => ({
+      from: {
+        transform: [{ translateY: STAGGER[col] - (up ? 0 : 1) * period }],
       },
-    ],
-  }));
+      to: {
+        transform: [{ translateY: STAGGER[col] - (up ? 1 : 0) * period }],
+      },
+    }),
+    [col, up, period]
+  );
+  const style = {
+    animationName: reel,
+    animationDuration: (period / REEL_SPEED) * 1000,
+    animationIterationCount: 'infinite' as const,
+    animationTimingFunction: 'linear' as const,
+  };
   return (
     <ReAnimated.View style={[styles.column, style]}>
       {Array.from({ length: COPIES }, (_, k) =>

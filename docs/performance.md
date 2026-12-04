@@ -124,3 +124,47 @@ work stream. Its frame rate was therefore checked by eye only, not measured.
   draws its screens twice and shifts by at most one set
   (`withRepeat(withTiming)`, linear, on the UI thread), so the wrap is
   seamless. Before, it drifted 30pt over 3s and stopped.
+
+## 2026-12-05: looping decoration runs natively, screenshots at drawn size
+
+Measured in an iOS release build (Simulator, Instruments Time Profiler +
+`footprint`), sitting still at the top of Home:
+
+| | before | after |
+|---|---|---|
+| App CPU, idle at the top of Home | 62% | 15–17% |
+| Render server (`backboardd`) | 32% | 20–25% |
+| App CPU, hero scrolled away | 10% | ~10% |
+
+**Why it was slow.** The main thread was 78% busy doing nothing visible to the
+user: every frame the display link re-ran a Reanimated worklet in Hermes for
+~50 forever-looping views (2 dot fields × 4 colours × 3 twinkle layers + 4
+colour layers, 12 glow shades + 4 drifting pools, 2 spinning rings, cursor),
+then pushed synchronous view updates and a Core Animation commit.
+
+**What changed (same look, same timings):**
+- Those loops are Reanimated 4 **CSS animations** (keyframes, `infinite`,
+  `alternate`, `cubicBezier(0.37, 0, 0.63, 1)` = the old sine in-out). They
+  run in native code with no JavaScript per frame; with
+  `IOS_CSS_CORE_ANIMATION` (package.json `reanimated.staticFeatureFlags`)
+  the opacity ones run in iOS's render server. Files: `TwinkleDots`,
+  `shifting-dots` (keeps the shared wall clock: it starts at the clock's
+  phase each time it resumes, so header and hero fields stay in step),
+  `ambient-background`, `RotatingBorderGradient`, `story-art`, AgentV2's
+  cursor, the Welcome collage reel.
+- No `shouldRasterizeIOS` on these layers: Core Animation fades a layer's
+  existing bitmap; rasterizing added a second ~8 MB bitmap per layer.
+- Feed screenshots come from appsketch.ai's own resizer at their drawn size
+  (`lib/image-url.ts`, Next.js `/_next/image`, quality must be 75): ~16 KB
+  instead of ~140 KB, ~10× fewer pixels to decode. The full-size prefetch
+  is gone. iOS image memory cache 64 MB.
+- The feed's FlashList keeps at most 3 recycled rows per row type
+  (`maxItemsInRecyclePool`); 15 recipes each kept every scrolled-off row.
+
+**Still heavy (next):** the two live sites render a 1280-pt page and scale it
+down (~470 MB in WebKit's processes). Rendering them at tile size with page
+zoom (iOS `WKWebView.pageZoom` needs a small react-native-webview patch;
+Android has wide-viewport + overview mode) would cut that without changing
+what they show. The hero dot fields are 24 full-size SVG bitmaps (~170 MB).
+
+Rule from the owner: never drop UI or animations for speed (no "lite mode").

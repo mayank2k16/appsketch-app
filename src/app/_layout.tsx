@@ -56,7 +56,9 @@ ExpoImage.prefetch(LOGIN_MONTAGE_IMAGES, 'memory-disk');
 // iOS only: expo-image has no configureCache on Android, and calling it there
 // crashes the app at launch (Play rejected build 80 for this).
 if (Platform.OS === 'ios') {
-  ExpoImage.configureCache({ maxMemoryCost: 160 * 1024 * 1024 });
+  // Feed screenshots are fetched at their drawn size (lib/image-url.ts), so
+  // ~0.5 MB decoded each: 64 MB still holds 100+ of them.
+  ExpoImage.configureCache({ maxMemoryCost: 64 * 1024 * 1024 });
 }
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();

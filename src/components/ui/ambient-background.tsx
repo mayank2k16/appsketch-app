@@ -2,15 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useColorScheme } from 'nativewind';
 import * as React from 'react';
 import { Dimensions, Image, StyleSheet, View } from 'react-native';
-import Animated, {
-  cancelAnimation,
-  Easing,
-  type SharedValue,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { cubicBezier } from 'react-native-reanimated';
 
 /**
  * The Home hero's background in white (docs/white-theme.md), after the
@@ -24,8 +16,9 @@ import Animated, {
  * Cheap by construction: every pool is one small white radial-gradient image
  * (assets/home/glow.png, the same stops the SVG used: 1 → 0.55 at 45% → 0)
  * scaled up and tinted on the GPU — twelve full-size SVG layers were ~100 MB
- * of backing store. Only transforms and opacities animate, on the UI thread,
- * and only while `live` (Home focused, hero on screen).
+ * of backing store. Only transforms and opacities animate, as native CSS
+ * animations (no JavaScript per frame), and only while `live` (Home
+ * focused, hero on screen).
  *
  * Renders nothing in dark.
  */
@@ -100,27 +93,55 @@ const Glow = React.memo(function Glow({ color }: { color: string }) {
   );
 });
 
-/** One colour of a pool; its opacity peaks when the cycle reaches it. */
+/** A shade's opacity over one colour cycle (the old worklet: 1.25 − 1.25·d,
+ *  d = distance in steps, clamped): full for ±0.2 step, gone at ±1. */
+const CYCLE_MS = STEP_MS * STEPS;
+const HOLD = 0.25 / 1.25 / STEPS;
+const GONE = 1 / STEPS;
+const pct = (x: number) => `${(x * 100).toFixed(3)}%`;
+const SHADE_KEYFRAMES = {
+  '0%': { opacity: 1 },
+  [pct(HOLD)]: { opacity: 1 },
+  [pct(GONE)]: { opacity: 0 },
+  [pct(1 - GONE)]: { opacity: 0 },
+  [pct(1 - HOLD)]: { opacity: 1 },
+  '100%': { opacity: 1 },
+};
+/** Sine in-out as a cubic-bézier (easeInOutSine), for the native engine. */
+const EASE_IN_OUT_SINE = cubicBezier(0.37, 0, 0.63, 1);
+
+/**
+ * One colour of a pool; its opacity peaks when the cycle reaches it. A CSS
+ * animation (native; on iOS in Core Animation — no JavaScript per frame).
+ * Pools are offset a quarter cycle each so they never change in step; while
+ * not `live` it freezes in place and resumes from there.
+ */
 function Shade({
   color,
   k,
   index,
-  t,
+  live,
 }: {
   color: string;
   k: number;
   index: number;
-  t: SharedValue<number>;
+  live: boolean;
 }) {
-  const style = useAnimatedStyle(() => {
-    // t runs 0→STEPS and wraps; pools are offset so they never change in step.
-    const p = (t.value + index * 0.75) % STEPS;
-    let d = Math.abs(p - k);
-    d = Math.min(d, STEPS - d);
-    return { opacity: Math.min(1, Math.max(0, 1.25 - d * 1.25)) };
-  });
+  const p = (((index * 0.25 - k / STEPS) % 1) + 1) % 1;
   return (
-    <Animated.View shouldRasterizeIOS style={[StyleSheet.absoluteFill, style]}>
+    <Animated.View
+      style={[
+        StyleSheet.absoluteFill,
+        {
+          animationName: SHADE_KEYFRAMES,
+          animationDuration: CYCLE_MS,
+          animationDelay: -p * CYCLE_MS,
+          animationIterationCount: 'infinite',
+          animationTimingFunction: 'linear',
+          animationPlayState: live ? 'running' : 'paused',
+        },
+      ]}
+    >
       <Glow color={color} />
     </Animated.View>
   );
@@ -129,41 +150,33 @@ function Shade({
 function PoolView({
   pool,
   index,
-  t,
   bandTop,
   bandH,
   live,
 }: {
   pool: Pool;
   index: number;
-  t: SharedValue<number>;
   bandTop: number;
   bandH: number;
   live: boolean;
 }) {
-  const drift = useSharedValue(0);
-  React.useEffect(() => {
-    if (!live) {
-      cancelAnimation(drift);
-      return;
-    }
-    drift.value = withRepeat(
-      withTiming(1, { duration: pool.ms, easing: Easing.inOut(Easing.sin) }),
-      -1,
-      true
-    );
-    return () => cancelAnimation(drift);
-  }, [drift, pool.ms, live]);
-
-  const move = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: pool.dx * drift.value },
-      { translateY: pool.dy * drift.value },
-    ],
-  }));
+  const drift = React.useMemo(
+    () => ({
+      from: { transform: [{ translateX: 0 }, { translateY: 0 }] },
+      to: { transform: [{ translateX: pool.dx }, { translateY: pool.dy }] },
+    }),
+    [pool.dx, pool.dy]
+  );
+  const move = {
+    animationName: drift,
+    animationDuration: pool.ms,
+    animationDirection: 'alternate' as const,
+    animationIterationCount: 'infinite' as const,
+    animationTimingFunction: EASE_IN_OUT_SINE,
+    animationPlayState: live ? ('running' as const) : ('paused' as const),
+  };
   return (
     <Animated.View
-      shouldRasterizeIOS
       style={[
         styles.pool,
         {
@@ -174,43 +187,10 @@ function PoolView({
       ]}
     >
       {pool.colors.map((color, k) => (
-        <Shade key={k} color={color} k={k} index={index} t={t} />
+        <Shade key={k} color={color} k={k} index={index} live={live} />
       ))}
     </Animated.View>
   );
-}
-
-/** The pools' colour clock: 0 → STEPS, wrapping; frozen while not live. */
-function useColourCycle(live: boolean) {
-  const t = useSharedValue(0);
-
-  React.useEffect(() => {
-    if (!live) {
-      cancelAnimation(t);
-      return;
-    }
-    // Resume from wherever the cycle froze.
-    const left = STEPS - (t.value % STEPS);
-    t.value = t.value % STEPS;
-    t.value = withTiming(
-      STEPS,
-      { duration: STEP_MS * left, easing: Easing.linear },
-      (done) => {
-        if (!done) return;
-        t.value = 0;
-        t.value = withRepeat(
-          withTiming(STEPS, {
-            duration: STEP_MS * STEPS,
-            easing: Easing.linear,
-          }),
-          -1,
-          false
-        );
-      }
-    );
-    return () => cancelAnimation(t);
-  }, [t, live]);
-  return t;
 }
 
 export const AmbientBackground = React.memo(function AmbientBackground({
@@ -229,7 +209,6 @@ export const AmbientBackground = React.memo(function AmbientBackground({
   live?: boolean;
 }) {
   const { colorScheme } = useColorScheme();
-  const t = useColourCycle(live);
 
   if (colorScheme === 'dark' || height <= 0) return null;
   const bandTop = startY;
@@ -241,7 +220,6 @@ export const AmbientBackground = React.memo(function AmbientBackground({
           key={i}
           pool={pool}
           index={i}
-          t={t}
           bandTop={bandTop}
           bandH={bandH}
           live={live}

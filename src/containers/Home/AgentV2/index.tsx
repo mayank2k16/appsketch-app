@@ -15,11 +15,8 @@ import {
   View,
 } from 'react-native';
 import Reanimated, {
-  cancelAnimation,
-  Easing as ReanimatedEasing,
   useAnimatedStyle,
   useSharedValue,
-  withRepeat,
   withSequence,
   withSpring,
   withTiming,
@@ -248,19 +245,25 @@ function useTypewriter(
 
 // Blinks on the UI thread. Was two React re-renders a second, forever, to
 // toggle the opacity of a single pipe character.
+const BLINK = { from: { opacity: 1 }, to: { opacity: 0 } };
+
+/** A CSS animation (native, no JavaScript per frame); holds while paused. */
 function BlinkingCursor({ color, paused }: { color: string; paused: boolean }) {
-  const v = useSharedValue(1);
-  React.useEffect(() => {
-    if (paused) return;
-    v.value = withRepeat(
-      withTiming(0, { duration: 500, easing: ReanimatedEasing.linear }),
-      -1,
-      true
-    );
-    return () => cancelAnimation(v);
-  }, [v, paused]);
-  const style = useAnimatedStyle(() => ({ opacity: v.value }));
-  return <Reanimated.Text style={[{ color }, style]}>|</Reanimated.Text>;
+  return (
+    <Reanimated.Text
+      style={{
+        color,
+        animationName: BLINK,
+        animationDuration: 500,
+        animationDirection: 'alternate',
+        animationIterationCount: 'infinite',
+        animationTimingFunction: 'linear',
+        animationPlayState: paused ? 'paused' : 'running',
+      }}
+    >
+      |
+    </Reanimated.Text>
+  );
 }
 
 // Isolates the typewriter's per-chunk setState churn (every TYPE_MS/DELETE_MS)

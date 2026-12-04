@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { Image as ExpoImage } from 'expo-image';
 import * as React from 'react';
 
 import type { MarketTemplate } from '@/api/templates';
@@ -135,13 +134,8 @@ export function useStudio() {
     setCategoryState(name);
   }, []);
 
-  // Fetch the first screenfuls' screenshots to disk as soon as the list
-  // lands. Disk only: each tile decodes its own downsized copy (Shot `fit`),
-  // so a full-size copy in memory would only take room.
-  React.useEffect(() => {
-    const urls = feed.order.slice(0, 16).map(thumbOf);
-    if (urls.length) ExpoImage.prefetch(urls, 'disk').catch(() => {});
-  }, [feed]);
+  // (No prefetch of full-size screenshots: tiles fetch copies at their own
+  // drawn size from the resizer, lib/image-url.ts.)
 
   return {
     isLoading: q.isLoading,

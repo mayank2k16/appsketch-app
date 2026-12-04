@@ -1,3 +1,4 @@
+import { sizedImage } from '@/lib/image-url';
 import { Image as ExpoImage } from 'expo-image';
 import * as React from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -59,11 +60,13 @@ export const Shot = React.memo(function Shot({
       />
     );
   }
+  // Fetched at the size it is drawn (lib/image-url.ts).
+  const src = sizedImage(uri, size.width);
   return (
     <View style={[s.shot, s.clip, { backgroundColor: bg }]}>
       <ExpoImage
-        source={{ uri }}
-        recyclingKey={uri}
+        source={{ uri: src }}
+        recyclingKey={src}
         style={size}
         contentFit="cover"
         contentPosition="top left"
