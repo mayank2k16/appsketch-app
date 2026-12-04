@@ -100,7 +100,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     // store build with a new `version` (the runtime is the app version).
     // The native copies of these settings live in ios/AppSketch/Supporting/
     // Expo.plist and AndroidManifest.xml (native dirs are hand-edited).
-    runtimeVersion: { policy: 'appVersion' },
+    // A fixed string, not { policy: 'appVersion' }: the native dirs are
+    // hand-edited (bare), where Expo refuses runtime-version policies (Metro
+    // and `eas update` both fail). Keep it equal to `version` and to the
+    // native copies (Expo.plist EXUpdatesRuntimeVersion, AndroidManifest
+    // EXPO_RUNTIME_VERSION); bump all of them with every store build that
+    // changes native code.
+    runtimeVersion: Env.VERSION.toString(),
     updates: {
       url: `https://u.expo.dev/${Env.EAS_PROJECT_ID}`,
       fallbackToCacheTimeout: 0,
@@ -115,7 +121,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       requireFullScreen: true,
       bundleIdentifier: Env.BUNDLE_ID,
       // TestFlight build number: bump before every upload (last: 50).
-      buildNumber: "79",
+      buildNumber: "80",
       // Sign in with Apple (App Store guideline 4.8 — required because the
       // app offers Google sign-in). Prebuild adds
       // com.apple.developer.applesignin; ios/AppSketch/AppSketch.entitlements

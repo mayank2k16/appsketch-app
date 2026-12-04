@@ -52,29 +52,33 @@ const Chip = React.memo(function Chip({
 /** The templates' introduction, before the search and the category rail,
  *  with a "See all" link to the full gallery. */
 const Intro = React.memo(function Intro({ t }: { t: HomeColors }) {
-  const router = useRouter();
   return (
     <View style={s.intro}>
-      <View style={s.introHead}>
-        <Text style={[s.introTitle, { color: t.text }]}>
-          Start from something extraordinary
-        </Text>
-        <PressableScale
-          accessibilityLabel="See all templates"
-          hitSlop={10}
-          onPress={() => router.navigate('/marketplace')}
-          style={s.seeAll}
-        >
-          <Text style={[s.seeAllText, { color: t.textSub }]}>See all</Text>
-          <Ionicons name="chevron-forward" size={13} color={t.textSub} />
-        </PressableScale>
-      </View>
+      <Text style={[s.introTitle, { color: t.text }]}>
+        Start from something extraordinary
+      </Text>
       <Text style={[s.introBody, { color: t.textSub }]}>
         Run your entire business with 350+ Templates available with fully
         functional CMS, admin panel, backend with 100+ Features. You can select
         any template, customise with AI, and deploy it on your own server.
       </Text>
     </View>
+  );
+});
+
+/** "See all ›" at the end of the category rail: the full gallery. */
+const SeeAll = React.memo(function SeeAll({ t }: { t: HomeColors }) {
+  const router = useRouter();
+  return (
+    <PressableScale
+      accessibilityLabel="See all templates"
+      hitSlop={10}
+      onPress={() => router.navigate('/marketplace')}
+      style={s.seeAll}
+    >
+      <Text style={[s.seeAllText, { color: t.textSub }]}>See all</Text>
+      <Ionicons name="chevron-forward" size={13} color={t.textSub} />
+    </PressableScale>
   );
 });
 
@@ -244,6 +248,7 @@ export const StudioHead = React.memo(function StudioHead({
             />
           </View>
         ))}
+        <SeeAll t={t} />
       </ScrollView>
       {empty ? (
         <Text style={[s.empty, { color: dark ? '#A1A1A6' : '#6B6B70' }]}>
@@ -255,23 +260,30 @@ export const StudioHead = React.memo(function StudioHead({
 });
 
 const s = StyleSheet.create({
-  intro: { paddingHorizontal: 16, gap: 8 },
-  introHead: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
+  // Compact and centred: a short heading over a narrow two-line-ish copy.
+  intro: { alignItems: 'center', paddingHorizontal: 28, gap: 4 },
   introTitle: {
-    flex: 1,
     fontFamily: F.sans800,
-    fontSize: 24,
-    lineHeight: 29,
-    letterSpacing: -0.5,
+    fontSize: 19,
+    lineHeight: 24,
+    letterSpacing: -0.3,
+    textAlign: 'center',
   },
-  seeAll: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 6 },
+  introBody: {
+    fontFamily: F.sans400,
+    fontSize: 12.5,
+    lineHeight: 17,
+    textAlign: 'center',
+    maxWidth: 340,
+  },
+  seeAll: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    height: 32,
+    paddingHorizontal: 8,
+  },
   seeAllText: { fontFamily: F.sans500, fontSize: 13 },
-  introBody: { fontFamily: F.sans400, fontSize: 15, lineHeight: 22 },
   root: { gap: 10, paddingBottom: 12 },
   rail: { paddingHorizontal: 8, gap: 6 },
   chip: {
