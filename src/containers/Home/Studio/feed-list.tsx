@@ -7,13 +7,14 @@ import {
   View,
 } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import type Animated from 'react-native-reanimated';
-import {
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, {
   type AnimatedRef,
   runOnJS,
   type SharedValue,
   useAnimatedReaction,
   useAnimatedRef,
+  useAnimatedStyle,
   useScrollOffset,
   useSharedValue,
 } from 'react-native-reanimated';
@@ -28,7 +29,7 @@ import type { FeedItem } from './recipes';
 import { RowView } from './rows';
 import { Showcase } from './showcase';
 import { type StudioActions, StudioContext } from './studio-context';
-import { StudioHead } from './studio-head';
+import { SearchBar, StudioHead } from './studio-head';
 import { type StudioState, useStudio } from './use-studio';
 
 /**
@@ -146,6 +147,7 @@ type Props = {
 
 export function StudioFeed(props: Props) {
   const { top, t, dark, bottomPad, viewportH, promptRef } = props;
+  const insets = useSafeAreaInsets();
   const studio = useStudio();
   const animatedRef = useAnimatedRef<Animated.ScrollView>();
   const offset = useScrollOffset(animatedRef);
@@ -169,19 +171,38 @@ export function StudioFeed(props: Props) {
   );
   const actions = useActions(studio, dark, refs);
   const Scroll = useScrollComponent(animatedRef);
+  const pin = usePinnedSearch({
+    offset,
+    headerH: props.headerH,
+    hide: props.collapse.hide,
+    safeTop: insets.top,
+    list: listRef,
+    setQuery: studio.setQuery,
+  });
 
   const listHeader = (
     <View>
       <View style={{ height: props.headerH }} />
       <FeedTop setTop={sv.setTop}>
         {top}
-        <View onLayout={(e) => (railY.current = e.nativeEvent.layout.y)}>
+        <View
+          onLayout={(e) => {
+            railY.current = e.nativeEvent.layout.y;
+            pin.setHeadY(e.nativeEvent.layout.y);
+          }}
+        >
           <StudioHead
             t={t}
             dark={dark}
             categories={studio.categories}
             category={studio.category}
             onPick={actions.setCategory}
+            query={studio.query}
+            onQuery={studio.setQuery}
+            onClear={pin.clear}
+            searchRef={pin.inputRef}
+            empty={studio.searching && !studio.isLoading && studio.related}
+            onSearchY={(y) => pin.setSearchY(y)}
           />
         </View>
         {studio.isLoading ? <Skeleton dark={dark} /> : null}
@@ -208,6 +229,19 @@ export function StudioFeed(props: Props) {
         onScrollEndDrag={header.snap}
         onMomentumScrollEnd={header.snap}
       />
+      {/* Once the search bar scrolls under the header, this copy stays
+          pinned just below it (and follows it as it hides / comes back). */}
+      <Animated.View
+        style={[s.pinned, { backgroundColor: t.bg }, pin.style]}
+        pointerEvents="box-none"
+      >
+        <SearchBar
+          dark={dark}
+          query={studio.query}
+          onPressBar={pin.jump}
+          onClear={pin.clear}
+        />
+      </Animated.View>
     </StudioContext.Provider>
   );
 }
@@ -284,7 +318,75 @@ function FeedTop({
   );
 }
 
+/** Pins the search bar under the header once its own copy (in the list
+ *  header) has scrolled under it — and keeps it pinned while it is being
+ *  typed in, even if the results get short. All on the UI thread. */
+/**
+ * The search field sits under the category pills. Once it has scrolled up
+ * under the header, a copy is pinned just below the header (following it as
+ * it hides and comes back). The copy is a button: tapping it scrolls back to
+ * the real field and puts the cursor there, so typing always happens in one
+ * field. The pinning runs on the UI thread.
+ */
+function usePinnedSearch({
+  offset,
+  headerH,
+  hide,
+  safeTop,
+  list,
+  setQuery,
+}: {
+  offset: SharedValue<number>;
+  headerH: number;
+  hide: SharedValue<number>;
+  safeTop: number;
+  list: React.RefObject<FlashListRef<FeedItem> | null>;
+  setQuery: (q: string) => void;
+}) {
+  const headY = useSharedValue(0);
+  const searchY = useSharedValue(0);
+  const inputRef = React.useRef<TextInput>(null);
+  const style = useAnimatedStyle(() => {
+    // Just below the header's visible edge, never under the status bar.
+    const top = Math.max(safeTop, headerH - hide.value);
+    // Where the real search field is on screen right now.
+    const onScreen = headerH + headY.value + searchY.value - offset.value;
+    const pinned = searchY.value > 0 && onScreen < top;
+    return {
+      opacity: pinned ? 1 : 0,
+      transform: [{ translateY: pinned ? top : -200 }],
+    };
+  });
+  const jump = React.useCallback(() => {
+    // Leave the real field just under the (shown) header.
+    const y = headY.value + searchY.value - 6;
+    list.current?.scrollToOffset({ offset: Math.max(0, y), animated: true });
+    setTimeout(() => inputRef.current?.focus(), 320);
+  }, [headY, searchY, list]);
+  const clear = React.useCallback(() => {
+    inputRef.current?.clear();
+    setQuery('');
+  }, [setQuery]);
+  return {
+    style,
+    inputRef,
+    jump,
+    clear,
+    setHeadY: (y: number) => (headY.value = y),
+    setSearchY: (y: number) => (searchY.value = y),
+  };
+}
+
 const s = StyleSheet.create({
+  pinned: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 5,
+    paddingTop: 6,
+    paddingBottom: 8,
+  },
   ghostRow: { flexDirection: 'row', gap: GAP, paddingHorizontal: PAD },
   ghost: { width: COL_W, height: TALL, borderRadius: 10 },
 });

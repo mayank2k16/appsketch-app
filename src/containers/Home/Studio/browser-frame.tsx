@@ -35,15 +35,21 @@ type Props = {
 
 function frameEdge(o: { dark: boolean; onPage: boolean; silver: boolean }) {
   if (o.silver) return 'rgba(255,255,255,0.55)';
+  // Dark: a white frame, so each site reads as a lit sheet on the black
+  // page (a faint grey edge disappeared into it).
+  if (o.dark) return 'rgba(255,255,255,0.92)';
   if (o.onPage) return cardEdge(o.dark);
-  return o.dark ? 'rgba(255,255,255,0.12)' : '#E2E2DE';
+  return '#E2E2DE';
 }
 
-const LiveTag = React.memo(function LiveTag() {
+const LiveTag = React.memo(function LiveTag({ light }: { light: boolean }) {
   return (
     <View style={s.live}>
       <View style={s.liveDot} />
-      <Text style={s.liveText} allowFontScaling={false}>
+      <Text
+        style={[s.liveText, light && { color: '#F4F4F5' }]}
+        allowFontScaling={false}
+      >
         LIVE
       </Text>
     </View>
@@ -85,7 +91,7 @@ function Bar({
           {titleOf(template)}
         </Text>
       ) : null}
-      {live ? <LiveTag /> : null}
+      {live ? <LiveTag light={titled && dark && !silver} /> : null}
       {titled ? (
         <Heart template={template} tone={metaTone(dark && !silver)} />
       ) : null}

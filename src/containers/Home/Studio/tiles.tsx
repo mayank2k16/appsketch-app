@@ -57,7 +57,9 @@ export const PhoneTile = React.memo(function PhoneTile({
         <PhoneFrame
           uri={thumbOf(template)}
           w={PHONE_W}
-          dark={dark && !onBlack}
+          // Always the silver rim: in dark the graphite one vanished into
+          // the black page (owner: app frames are white in dark).
+          dark={false}
         />
       </View>
       <TileFoot

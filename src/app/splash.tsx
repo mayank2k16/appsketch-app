@@ -52,13 +52,33 @@ function useSplashExit() {
  * as the user started tapping. A hidden WebView here pays that cost behind the
  * launch screen instead, and every later WebView starts fast.
  */
-function WebViewWarmUp() {
+function WebViewWarmUp({ onReady }: { onReady: () => void }) {
   if (Platform.OS !== 'android') return null;
   return (
     <View style={styles.warmUp} pointerEvents="none">
-      <WebView source={{ html: '<html></html>' }} />
+      <WebView source={{ html: '<html></html>' }} onLoadEnd={onReady} />
     </View>
   );
+}
+
+/** Longest the launch screen waits for the WebView engine. */
+const WARM_UP_MAX_MS = 3000;
+
+/**
+ * Android: true once the WebView engine has started (or WARM_UP_MAX_MS). Its
+ * start blocks the UI thread for seconds on a slow phone; while the native
+ * launch screen (a still picture) is up nobody can see that, but under the
+ * Lottie it made the intro stutter. iOS: true at once.
+ */
+function useWarmUp() {
+  const [ready, setReady] = React.useState(Platform.OS !== 'android');
+  const done = React.useCallback(() => setReady(true), []);
+  React.useEffect(() => {
+    if (ready) return undefined;
+    const t = setTimeout(done, WARM_UP_MAX_MS);
+    return () => clearTimeout(t);
+  }, [ready, done]);
+  return { ready, done };
 }
 
 /**
@@ -67,11 +87,15 @@ function WebViewWarmUp() {
  * cold start, and an animation (and its timers) started underneath it played
  * unseen, then exited the moment it showed.
  */
-function useNativeSplashGone() {
+function useNativeSplashGone(warm: boolean) {
   const [shown, setShown] = React.useState(false);
 
   React.useEffect(() => {
     hydrateAuth();
+  }, []);
+
+  React.useEffect(() => {
+    if (!warm) return undefined;
     let alive = true;
     const reveal = () => {
       if (alive) setShown(true);
@@ -88,7 +112,7 @@ function useNativeSplashGone() {
       clearTimeout(safety);
       retries.forEach(clearTimeout);
     };
-  }, []);
+  }, [warm]);
 
   return shown;
 }
@@ -117,7 +141,8 @@ export default function BrandSplashScreen() {
   const { colorScheme } = useColorScheme();
   const canvas = appTheme[colorScheme === 'dark' ? 'dark' : 'light'].bg;
   const doExit = useSplashExit();
-  const shown = useNativeSplashGone();
+  const warm = useWarmUp();
+  const shown = useNativeSplashGone(warm.ready);
   const barStyle = useSplashBarStyle(shown);
 
   React.useEffect(() => {
@@ -139,7 +164,9 @@ export default function BrandSplashScreen() {
         barStyle={barStyle}
         animated
       />
-      <WebViewWarmUp />
+      {/* Unmounted once the engine is up: the splash stays mounted under
+          every screen, and the engine stays warm without this view. */}
+      {warm.ready ? null : <WebViewWarmUp onReady={warm.done} />}
       <LogoSplash shown={shown} />
     </Pressable>
   );
