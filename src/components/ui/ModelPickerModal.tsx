@@ -1,8 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
 import * as React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
+import { useSheetSlide } from '@/components/ui/use-sheet-slide';
 import { F } from '@/lib/fonts';
 import type { AppColors } from '@/lib/theme';
 
@@ -51,6 +59,8 @@ export function ModelPickerModal({
     return Array.isArray(allowedModels) && !allowedModels.includes(m.value);
   }
 
+  const slide = useSheetSlide(visible);
+
   return (
     <Modal
       visible={visible}
@@ -62,37 +72,39 @@ export function ModelPickerModal({
         style={[s.modalBackdrop, !dark && s.whiteScrim]}
         onPress={onClose}
       >
-        <Pressable
-          style={[
-            s.modelSheet,
-            { backgroundColor: t.sheetBg, borderColor: sheetBorder },
-          ]}
-        >
-          <Text style={[s.modelSheetTitle, { color: t.text }]}>AI model</Text>
-          {models.map((m) => {
-            const selected = m.value === value;
-            const locked = isLocked(m);
-            return (
-              <ModelRow
-                key={m.value}
-                m={m}
-                t={t}
-                selected={selected}
-                locked={locked}
-                checkColor={checkColor}
-                formatContext={formatContext}
-                onPress={() => {
-                  onClose();
-                  if (locked) {
-                    onLockedPress?.(m);
-                    return;
-                  }
-                  onChange(m.value);
-                }}
-              />
-            );
-          })}
-        </Pressable>
+        <Animated.View style={slide}>
+          <Pressable
+            style={[
+              s.modelSheet,
+              { backgroundColor: t.sheetBg, borderColor: sheetBorder },
+            ]}
+          >
+            <Text style={[s.modelSheetTitle, { color: t.text }]}>AI model</Text>
+            {models.map((m) => {
+              const selected = m.value === value;
+              const locked = isLocked(m);
+              return (
+                <ModelRow
+                  key={m.value}
+                  m={m}
+                  t={t}
+                  selected={selected}
+                  locked={locked}
+                  checkColor={checkColor}
+                  formatContext={formatContext}
+                  onPress={() => {
+                    onClose();
+                    if (locked) {
+                      onLockedPress?.(m);
+                      return;
+                    }
+                    onChange(m.value);
+                  }}
+                />
+              );
+            })}
+          </Pressable>
+        </Animated.View>
       </Pressable>
     </Modal>
   );

@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import * as React from 'react';
 import {
+  Animated,
   Linking,
   Modal,
   Platform,
@@ -12,6 +13,7 @@ import {
   View,
 } from 'react-native';
 
+import { useSheetSlide } from '@/components/ui/use-sheet-slide';
 import { F } from '@/lib/fonts';
 import type { AppColors } from '@/lib/theme';
 
@@ -81,6 +83,8 @@ export function UpgradeSheet({ visible, onClose, t, modelLabel, body }: Props) {
       ? `${modelLabel} is available on paid plans. Upgrade to unlock every AI model.`
       : 'Upgrade your plan to continue.');
 
+  const slide = useSheetSlide(visible);
+
   return (
     <Modal
       visible={visible}
@@ -92,40 +96,42 @@ export function UpgradeSheet({ visible, onClose, t, modelLabel, body }: Props) {
         style={[s.backdrop, !dark && { backgroundColor: WHITE.scrim }]}
         onPress={onClose}
       >
-        <Pressable
-          style={[
-            s.sheet,
-            {
-              backgroundColor: t.sheetBg,
-              borderColor: dark ? t.agentInputBorder : WHITE.border,
-            },
-          ]}
-        >
-          <View
+        <Animated.View style={slide}>
+          <Pressable
             style={[
-              s.iconWrap,
-              { backgroundColor: dark ? `${t.accent}1A` : WHITE.badgeBg },
+              s.sheet,
+              {
+                backgroundColor: t.sheetBg,
+                borderColor: dark ? t.agentInputBorder : WHITE.border,
+              },
             ]}
           >
-            <Ionicons
-              name="lock-closed"
-              size={22}
-              color={dark ? t.accent : WHITE.badgeIcon}
-            />
-          </View>
-          <Text style={[s.title, { color: t.text }]}>Upgrade your plan</Text>
-          <Text style={[s.body, { color: t.textSub }]}>{message}</Text>
-          {IOS ? null : (
-            <Text style={[s.hint, { color: t.textSub }]}>
-              Upgrade from a browser, then sign in here with the same phone
-              number — it unlocks instantly.
-            </Text>
-          )}
-          <UpgradeCta onClose={onClose} color={dark ? t.accent : WHITE.cta} />
-          <PressableScale onPress={onClose} style={s.dismiss}>
-            <Text style={[s.dismissText, { color: t.textSub }]}>Not now</Text>
-          </PressableScale>
-        </Pressable>
+            <View
+              style={[
+                s.iconWrap,
+                { backgroundColor: dark ? `${t.accent}1A` : WHITE.badgeBg },
+              ]}
+            >
+              <Ionicons
+                name="lock-closed"
+                size={22}
+                color={dark ? t.accent : WHITE.badgeIcon}
+              />
+            </View>
+            <Text style={[s.title, { color: t.text }]}>Upgrade your plan</Text>
+            <Text style={[s.body, { color: t.textSub }]}>{message}</Text>
+            {IOS ? null : (
+              <Text style={[s.hint, { color: t.textSub }]}>
+                Upgrade from a browser, then sign in here with the same phone
+                number — it unlocks instantly.
+              </Text>
+            )}
+            <UpgradeCta onClose={onClose} color={dark ? t.accent : WHITE.cta} />
+            <PressableScale onPress={onClose} style={s.dismiss}>
+              <Text style={[s.dismissText, { color: t.textSub }]}>Not now</Text>
+            </PressableScale>
+          </Pressable>
+        </Animated.View>
       </Pressable>
     </Modal>
   );

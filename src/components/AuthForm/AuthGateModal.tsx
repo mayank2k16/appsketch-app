@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import * as React from 'react';
 import {
+  Animated,
   Modal,
   Platform,
   Pressable,
@@ -15,6 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/ui';
+import { useSheetSlide } from '@/components/ui/use-sheet-slide';
 import { F } from '@/lib/fonts';
 import { BRAND_MID, brandGradient } from '@/lib/theme';
 
@@ -86,6 +88,8 @@ export function AuthGateModal({ visible, onClose, onSuccess }: Props) {
     router.push(path as never);
   }
 
+  const slide = useSheetSlide(visible);
+
   return (
     <Modal
       visible={visible}
@@ -103,115 +107,118 @@ export function AuthGateModal({ visible, onClose, onSuccess }: Props) {
           style={[s.backdrop, { backgroundColor: g.backdrop }]}
           onPress={onClose}
         >
-          <Pressable
-            style={[
-              s.panel,
-              isDark && s.panelShadow,
-              {
-                backgroundColor: t.panel,
-                borderColor: g.panelBorder,
-                paddingBottom: Math.max(insets.bottom, 20) + 22,
-              },
-            ]}
-            onPress={(e) => e.stopPropagation()}
-          >
-            <View
-              style={[s.handle, { backgroundColor: g.handle }]}
-            />
-
-            <PressableScale
-              onPress={onClose}
-              style={[s.closeBtn, { backgroundColor: g.closeBg }]}
-              hitSlop={10}
-              accessibilityLabel="Close"
+          <Animated.View style={slide}>
+            <Pressable
+              style={[
+                s.panel,
+                isDark && s.panelShadow,
+                {
+                  backgroundColor: t.panel,
+                  borderColor: g.panelBorder,
+                  paddingBottom: Math.max(insets.bottom, 20) + 22,
+                },
+              ]}
+              onPress={(e) => e.stopPropagation()}
             >
-              <Ionicons name="close" size={18} color={t.footer} />
-            </PressableScale>
+              <View style={[s.handle, { backgroundColor: g.handle }]} />
 
-            {/* Tinted, not filled: the badge is decoration above the
+              <PressableScale
+                onPress={onClose}
+                style={[s.closeBtn, { backgroundColor: g.closeBg }]}
+                hitSlop={10}
+                accessibilityLabel="Close"
+              >
+                <Ionicons name="close" size={18} color={t.footer} />
+              </PressableScale>
+
+              {/* Tinted, not filled: the badge is decoration above the
                 heading, so it carries the brand at a wash rather than
                 competing with the button below it. */}
-            <View
-              style={[
-                s.iconWrap,
-                { backgroundColor: g.iconWrapBg, borderColor: g.iconWrapBorder },
-              ]}
-            >
-              <Ionicons name="lock-closed" size={20} color={g.icon} />
-            </View>
+              <View
+                style={[
+                  s.iconWrap,
+                  {
+                    backgroundColor: g.iconWrapBg,
+                    borderColor: g.iconWrapBorder,
+                  },
+                ]}
+              >
+                <Ionicons name="lock-closed" size={20} color={g.icon} />
+              </View>
 
-            <Text style={[s.heading, { color: t.heading }]}>
-              Build Stunning Websites and Apps
-            </Text>
-            <Text style={[s.sub, { color: t.sub }]}>
-              Your journey starts from here
-            </Text>
+              <Text style={[s.heading, { color: t.heading }]}>
+                Build Stunning Websites and Apps
+              </Text>
+              <Text style={[s.sub, { color: t.sub }]}>
+                Your journey starts from here
+              </Text>
 
-            {/* The brand ramp, not the flat white slab this was. It is the
+              {/* The brand ramp, not the flat white slab this was. It is the
                 primary action of the whole gate, and the full-screen
                 AuthForm's equivalent button is already gradient-filled —
                 two routes to the same sign-in should not look like two
                 different products. */}
-            <PressableScale
-              onPress={() => openSheet('phone')}
-              style={[
-                s.btn,
-                s.btnPrimary,
-                !isDark && { backgroundColor: t.primaryBg },
-              ]}
-            >
-              {isDark ? (
-                <LinearGradient
-                  colors={brandGradient()}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={StyleSheet.absoluteFill}
+              <PressableScale
+                onPress={() => openSheet('phone')}
+                style={[
+                  s.btn,
+                  s.btnPrimary,
+                  !isDark && { backgroundColor: t.primaryBg },
+                ]}
+              >
+                {isDark ? (
+                  <LinearGradient
+                    colors={brandGradient()}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={StyleSheet.absoluteFill}
+                  />
+                ) : null}
+                <Text style={[s.btnLabel, { color: '#FFFFFF' }]}>
+                  Continue with Phone
+                </Text>
+              </PressableScale>
+
+              <PressableScale
+                onPress={() => openSheet('email')}
+                style={[
+                  s.btn,
+                  s.btnSecondary,
+                  {
+                    backgroundColor: t.secondaryBg,
+                    borderColor: t.secondaryBorder,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name="mail-outline"
+                  size={18}
+                  color={t.secondaryIcon}
+                  style={s.btnIcon}
                 />
-              ) : null}
-              <Text style={[s.btnLabel, { color: '#FFFFFF' }]}>
-                Continue with Phone
-              </Text>
-            </PressableScale>
+                <Text style={[s.btnLabel, { color: t.secondaryText }]}>
+                  Continue with Email
+                </Text>
+              </PressableScale>
 
-            <PressableScale
-              onPress={() => openSheet('email')}
-              style={[
-                s.btn,
-                s.btnSecondary,
-                {
-                  backgroundColor: t.secondaryBg,
-                  borderColor: t.secondaryBorder,
-                },
-              ]}
-            >
-              <Ionicons
-                name="mail-outline"
-                size={18}
-                color={t.secondaryIcon}
-                style={s.btnIcon}
-              />
-              <Text style={[s.btnLabel, { color: t.secondaryText }]}>
-                Continue with Email
+              <Text style={[s.footer, { color: t.footer }]}>
+                By pressing on "Continue with…" you agree to our{' '}
+                <Text
+                  onPress={() => openLegal('/tnc')}
+                  style={[s.footerLink, { color: t.footerLink }]}
+                >
+                  Terms of Service
+                </Text>{' '}
+                and{' '}
+                <Text
+                  onPress={() => openLegal('/privacy-policy')}
+                  style={[s.footerLink, { color: t.footerLink }]}
+                >
+                  Privacy Policy
+                </Text>
               </Text>
-            </PressableScale>
-
-            <Text style={[s.footer, { color: t.footer }]}>
-              By pressing on "Continue with…" you agree to our{' '}
-              <Text
-                onPress={() => openLegal('/tnc')}
-                style={[s.footerLink, { color: t.footerLink }]}
-              >
-                Terms of Service
-              </Text>{' '}
-              and{' '}
-              <Text
-                onPress={() => openLegal('/privacy-policy')}
-                style={[s.footerLink, { color: t.footerLink }]}
-              >
-                Privacy Policy
-              </Text>
-            </Text>
-          </Pressable>
+            </Pressable>
+          </Animated.View>
         </Pressable>
       </BlurView>
 
