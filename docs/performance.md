@@ -168,3 +168,37 @@ Android has wide-viewport + overview mode) would cut that without changing
 what they show. The hero dot fields are 24 full-size SVG bitmaps (~170 MB).
 
 Rule from the owner: never drop UI or animations for speed (no "lite mode").
+
+## 2026-12-05 (later): measured on a real low-end Android (Galaxy M14, SD680, 4 GB)
+
+Profiled over wireless adb (`adb pair` / `adb connect`), `dumpsys gfxinfo`,
+per-thread `top -H`, and A/B builds that switched one thing off at a time.
+Emulators (host GPU = the Mac's GPU, or software rendering) do not predict a
+real phone; measure on a device.
+
+**Home was ~1 frame a second on Android** (850–1000 ms frames, RenderThread
+at 100%). Not the live sites (off: still 850 ms), not the glows, not the
+animations (frozen dots: 1000 ms). It was the **dot fields**:
+react-native-svg paints each `<Svg>` in software into a full-screen bitmap
+(1080×2600, ~11 MB); 24 of them overflowed the GPU texture cache and were
+re-uploaded every frame — as SVG, as `renderToHardwareTextureAndroid`
+textures, or as tinted images alike.
+
+Fix: on Android the dots are drawn natively — `DotFieldView` in
+`modules/appsketch-host` (one `drawCircle` per dot, same pattern geometry as
+the SVG). iOS keeps the SVG (Core Animation handles it).
+
+| Home top, idle 5 s | before | after |
+|---|---|---|
+| Frames | 13 | 458 |
+| Median frame | 900 ms | 23 ms |
+| Graphics memory | 211 MB | 135 MB |
+| App memory (PSS) | 757 MB | 547 MB |
+
+Feed scrolling afterwards: median 27 ms, 90th 36 ms, 6% janky.
+
+**Launch** on the same phone: app process → JS 2.1 s, then the 5 s intro.
+The splash no longer holds the launch screen for the WebView warm-up (it
+runs alongside the intro), Home's templates are fetched during the intro
+(`prefetchStudio`, ready ~1 s after JS starts), and the login montage is
+prefetched to disk only. The intro itself is now most of the wait.

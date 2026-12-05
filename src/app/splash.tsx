@@ -14,6 +14,7 @@ import { WebView } from 'react-native-webview';
 
 import { LogoSplash, SPLASH_T } from '@/components/splash/logo-splash';
 import { hydrateAuth, useAuth } from '@/hooks/useAuth';
+import { prefetchStudio } from '@/containers/Home/Studio/use-studio';
 import { appTheme } from '@/lib/theme';
 
 /** Leaves the splash once: to /home when signed in, else to /welcome. */
@@ -61,24 +62,21 @@ function WebViewWarmUp({ onReady }: { onReady: () => void }) {
   );
 }
 
-/** Longest the launch screen waits for the WebView engine. */
-const WARM_UP_MAX_MS = 3000;
-
 /**
- * Android: true once the WebView engine has started (or WARM_UP_MAX_MS). Its
- * start blocks the UI thread for seconds on a slow phone; while the native
- * launch screen (a still picture) is up nobody can see that, but under the
- * Lottie it made the intro stutter. iOS: true at once.
+ * Android: the WebView engine warm-up runs alongside the intro and the view
+ * unmounts once the engine is up (the engine stays warm). It no longer holds
+ * the launch screen: on a low-end phone that wait was ~2.5–3 s before the
+ * intro could even start (measured 2026-12-05).
  */
 function useWarmUp() {
-  const [ready, setReady] = React.useState(Platform.OS !== 'android');
-  const done = React.useCallback(() => setReady(true), []);
+  const [done, setDone] = React.useState(Platform.OS !== 'android');
+  const finish = React.useCallback(() => setDone(true), []);
   React.useEffect(() => {
-    if (ready) return undefined;
-    const t = setTimeout(done, WARM_UP_MAX_MS);
+    if (done) return undefined;
+    const t = setTimeout(finish, 8000); // never keep the view forever
     return () => clearTimeout(t);
-  }, [ready, done]);
-  return { ready, done };
+  }, [done, finish]);
+  return { done, finish };
 }
 
 /**
@@ -87,7 +85,7 @@ function useWarmUp() {
  * cold start, and an animation (and its timers) started underneath it played
  * unseen, then exited the moment it showed.
  */
-function useNativeSplashGone(warm: boolean) {
+function useNativeSplashGone() {
   const [shown, setShown] = React.useState(false);
 
   React.useEffect(() => {
@@ -95,7 +93,6 @@ function useNativeSplashGone(warm: boolean) {
   }, []);
 
   React.useEffect(() => {
-    if (!warm) return undefined;
     let alive = true;
     const reveal = () => {
       if (alive) setShown(true);
@@ -112,7 +109,7 @@ function useNativeSplashGone(warm: boolean) {
       clearTimeout(safety);
       retries.forEach(clearTimeout);
     };
-  }, [warm]);
+  }, []);
 
   return shown;
 }
@@ -142,7 +139,11 @@ export default function BrandSplashScreen() {
   const canvas = appTheme[colorScheme === 'dark' ? 'dark' : 'light'].bg;
   const doExit = useSplashExit();
   const warm = useWarmUp();
-  const shown = useNativeSplashGone(warm.ready);
+  const shown = useNativeSplashGone();
+  // Home's templates load during the intro, so Home opens filled.
+  React.useEffect(() => {
+    void prefetchStudio();
+  }, []);
   const barStyle = useSplashBarStyle(shown);
 
   React.useEffect(() => {
@@ -166,7 +167,7 @@ export default function BrandSplashScreen() {
       />
       {/* Unmounted once the engine is up: the splash stays mounted under
           every screen, and the engine stays warm without this view. */}
-      {warm.ready ? null : <WebViewWarmUp onReady={warm.done} />}
+      {warm.done ? null : <WebViewWarmUp onReady={warm.finish} />}
       <LogoSplash shown={shown} />
     </Pressable>
   );

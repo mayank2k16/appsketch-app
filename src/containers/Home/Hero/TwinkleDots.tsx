@@ -1,6 +1,7 @@
 import { useIsFocused } from 'expo-router';
 import * as React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
+import { requireNativeViewManager } from 'expo-modules-core';
 import Reanimated, { cubicBezier } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg';
 
@@ -155,38 +156,75 @@ function TwinkleLayer({
   const { origin: originY } = gridMetrics(gridHeight, spacing, radius);
   const tile = step * BLOCK;
   const id = `twinkleLayer${index}`;
+  const svg = (fill: string) => (
+    <Svg width={width} height={height}>
+      <Defs>
+        <Pattern
+          id={id}
+          x={originX}
+          y={originY}
+          width={tile}
+          height={tile}
+          patternUnits="userSpaceOnUse"
+        >
+          {cells.map(([cx, cy]) => (
+            <Circle
+              key={`${cx}-${cy}`}
+              cx={cellCentre(cx, step)}
+              cy={cellCentre(cy, step)}
+              r={radius}
+              fill={fill}
+            />
+          ))}
+        </Pattern>
+      </Defs>
+      <Rect x={0} y={0} width={width} height={height} fill={`url(#${id})`} />
+    </Svg>
+  );
 
   return (
     <Reanimated.View
       style={[StyleSheet.absoluteFill, style]}
       pointerEvents="none"
     >
-      <Svg width={width} height={height}>
-        <Defs>
-          <Pattern
-            id={id}
-            x={originX}
-            y={originY}
-            width={tile}
-            height={tile}
-            patternUnits="userSpaceOnUse"
-          >
-            {cells.map(([cx, cy]) => (
-              <Circle
-                key={`${cx}-${cy}`}
-                cx={cellCentre(cx, step)}
-                cy={cellCentre(cy, step)}
-                r={radius}
-                fill={color}
-              />
-            ))}
-          </Pattern>
-        </Defs>
-        <Rect x={0} y={0} width={width} height={height} fill={`url(#${id})`} />
-      </Svg>
+      {Platform.OS === 'android' && NativeDotField ? (
+        <NativeDotField
+          style={{ width, height }}
+          color={color}
+          radius={radius}
+          step={step}
+          originX={originX}
+          originY={originY}
+          block={BLOCK}
+          cells={cells.flat()}
+        />
+      ) : (
+        svg(color)
+      )}
     </Reanimated.View>
   );
 }
+
+/**
+ * Android draws the dots natively (modules/appsketch-host DotFieldView): one
+ * circle per dot, no bitmap. react-native-svg paints every <Svg> in software
+ * into a full-screen bitmap; Home's 24 dot layers (11 MB each) overflowed
+ * the GPU texture cache and were re-uploaded every frame — ~900 ms a frame
+ * on a Galaxy M14 (2026-12-05). Same pattern geometry as the SVG above.
+ */
+const NativeDotField: React.ComponentType<{
+  style: { width: number; height: number };
+  color: string;
+  radius: number;
+  step: number;
+  originX: number;
+  originY: number;
+  block: number;
+  cells: number[];
+}> | null =
+  Platform.OS === 'android'
+    ? requireNativeViewManager('AppSketchDotField')
+    : null;
 
 /**
  * The field is the three twinkle layers alone. There used to be a fourth,

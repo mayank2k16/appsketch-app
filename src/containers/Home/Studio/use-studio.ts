@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+
+import { queryClient } from '@/api/common/api-provider';
 import * as React from 'react';
 
 import type { MarketTemplate } from '@/api/templates';
@@ -84,11 +86,26 @@ function wordsFor(categories: StudioCategory[], current: string): TypeWord[] {
     .map((c) => ({ category: c.name, count: c.count, thumbs: c.thumbs }));
 }
 
+const STUDIO_KEY = [...templateKeys.all, 'studio'];
+const STUDIO_STALE_MS = 5 * 60 * 1000;
+
+/** Starts loading Home's templates early (the splash calls it), so Home
+ *  opens already filled instead of fetching after the intro. */
+export function prefetchStudio() {
+  return queryClient
+    .prefetchQuery({
+      queryKey: STUDIO_KEY,
+      queryFn: fetchStudio,
+      staleTime: STUDIO_STALE_MS,
+    })
+    .catch(() => {});
+}
+
 export function useStudio() {
   const q = useQuery({
-    queryKey: [...templateKeys.all, 'studio'],
+    queryKey: STUDIO_KEY,
     queryFn: fetchStudio,
-    staleTime: 5 * 60 * 1000,
+    staleTime: STUDIO_STALE_MS,
   });
   const templates = React.useMemo(() => q.data ?? [], [q.data]);
   const categories = React.useMemo(() => categoriesOf(templates), [templates]);
