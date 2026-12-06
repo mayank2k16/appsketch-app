@@ -25,9 +25,9 @@ export const GUTTER = 8;
 /** How much of the previous / next template shows at the screen edges. */
 export const PEEK = 4;
 /** The hero's corner radius (continuous curve). */
-export const HERO_RADIUS = 30;
+export const HERO_RADIUS = 15;
 /** The details box's corner radius. */
-export const BOX_RADIUS = 26;
+export const BOX_RADIUS = 13;
 /** The details box's height: everything in it fits, no scrolling. */
 const BOX_H = 132;
 const BOX_GAP = 8;

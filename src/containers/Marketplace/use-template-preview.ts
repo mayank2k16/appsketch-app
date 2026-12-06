@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
 import * as React from 'react';
 
 import type { MarketTemplate } from '@/api/templates';
@@ -28,6 +28,7 @@ type RunnableApp = {
  */
 export function useRunApp() {
   const router = useRouter();
+  const navigation = useNavigation();
   const guest = useOpenGuestApp();
   const { open } = guest;
   const run = React.useCallback(
@@ -41,12 +42,15 @@ export function useRunApp() {
         { quiet: true }
       );
       if (native) return;
+      // Left the page while the native attempt was running: don't open the
+      // web preview on top of wherever the user went.
+      if (!navigation.isFocused()) return;
       router.push({
         pathname: '/app-preview',
         params: { url: appWebUrl(app.uuid), name: app.title || 'App' },
       } as never);
     },
-    [open, router]
+    [open, router, navigation]
   );
   return { run, opening: guest.opening };
 }

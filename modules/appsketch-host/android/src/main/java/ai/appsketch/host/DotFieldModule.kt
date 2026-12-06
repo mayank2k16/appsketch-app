@@ -78,6 +78,30 @@ class DotFieldModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("AppSketchDotField")
 
+    /**
+     * Asks Android for the display mode closest to [hz] at the current
+     * resolution (e.g. 60 on a 90/120 Hz phone). A weak GPU that needs
+     * 12-14 ms a frame misses every 11.1 ms (90 Hz) deadline and stutters
+     * between 45 and 90 fps; at 60 Hz (16.6 ms) it keeps every frame.
+     * Returns the refresh rate chosen, or 0 if nothing changed.
+     */
+    Function("preferRefreshRate") { hz: Double ->
+      val activity = appContext.currentActivity ?: return@Function 0.0
+      @Suppress("DEPRECATION")
+      val display = (if (android.os.Build.VERSION.SDK_INT >= 30) activity.display
+        else activity.windowManager.defaultDisplay) ?: return@Function 0.0
+      val current = display.mode
+      val mode = display.supportedModes
+        .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+        .minByOrNull { kotlin.math.abs(it.refreshRate - hz) } ?: return@Function 0.0
+      activity.runOnUiThread {
+        val lp = activity.window.attributes
+        lp.preferredDisplayModeId = mode.modeId
+        activity.window.attributes = lp
+      }
+      mode.refreshRate.toDouble()
+    }
+
     View(DotFieldView::class) {
       Prop("color") { view: DotFieldView, value: String ->
         view.color = try { Color.parseColor(value) } catch (_: Exception) { Color.WHITE }

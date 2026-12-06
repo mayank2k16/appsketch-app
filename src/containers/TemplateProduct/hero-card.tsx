@@ -140,14 +140,47 @@ function HeroBody(p: BodyProps) {
   if (!url) return <NoLive dark={p.dark} />;
   if (p.load === 'off') return null;
   return (
-    <LivePreview
-      url={url}
-      size={size}
-      device={p.device}
-      interactive={on}
-      dark={p.dark}
-      onLive={onLive}
-    />
+    <OnScreen i={p.i} x={p.x}>
+      <LivePreview
+        url={url}
+        size={size}
+        device={p.device}
+        interactive={on}
+        dark={p.dark}
+        onLive={onLive}
+      />
+    </OnScreen>
+  );
+}
+
+/**
+ * Draws a page's live site only while some of the page is on screen. A
+ * neighbour's preloaded site is fully off screen at rest, but on Android
+ * every frame still re-drew each mounted WebView (a bitmap upload per
+ * WebView per frame): the page ran at ~85 ms a frame on a Galaxy M14
+ * (2026-12-06). At opacity 0 the renderer skips the view; the instant a
+ * swipe moves the page into view it is 1 again, on the UI thread — so what
+ * is on screen never changes, and the site stays loaded.
+ */
+function OnScreen({
+  i,
+  x,
+  children,
+}: {
+  i: number;
+  x: SharedValue<number>;
+  children: React.ReactNode;
+}) {
+  const style = useAnimatedStyle(() => ({
+    opacity: Math.abs(x.value - i) < 0.995 ? 1 : 0,
+  }));
+  return (
+    <Animated.View
+      pointerEvents="box-none"
+      style={[StyleSheet.absoluteFill, style]}
+    >
+      {children}
+    </Animated.View>
   );
 }
 

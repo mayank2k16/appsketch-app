@@ -77,7 +77,17 @@ object GuestSession {
     host?.reload("AppSketch: reload guest app")
   }
 
+  /** The bundle load in flight, so leaving can cancel it. */
+  @Volatile private var loader: DownloadingBundleLoader? = null
+
   fun close() {
+    // Leaving before the app has loaded: stop the download and make the
+    // loader give up. Otherwise the download (and the server's build) went
+    // on, and when it finished the whole guest bundle was loaded and run in
+    // the background of a runtime being thrown away — seconds of CPU with
+    // nothing on screen, felt as AppSketch lagging (Galaxy M14, 2026-12-06).
+    loader?.cancel()
+    loader = null
     host?.destroy("AppSketch: guest app closed", null)
     host = null
     current = null
@@ -132,7 +142,7 @@ object GuestSession {
         get() = HermesInstance()
       // Read on every (re)load, so Reload fetches the latest bundle.
       override val jsBundleLoader: JSBundleLoader
-        get() = DownloadingBundleLoader(app, guest.bundleUrl)
+        get() = DownloadingBundleLoader(app, guest.bundleUrl).also { loader = it }
       override val turboModuleManagerDelegateBuilder: ReactPackageTurboModuleManagerDelegate.Builder =
         DefaultTurboModuleManagerDelegate.Builder()
 
@@ -164,10 +174,19 @@ object GuestSession {
     private val context: Context,
     private val url: String
   ) : JSBundleLoader() {
+    @Volatile private var cancelled = false
+    private val done = CountDownLatch(1)
+
+    /** Aborts the download (only guest bundles use [http]) and the wait. */
+    fun cancel() {
+      cancelled = true
+      http.dispatcher.cancelAll()
+      done.countDown()
+    }
+
     override fun loadScript(delegate: JSBundleLoaderDelegate): String {
       val dir = File(context.cacheDir, "appsketch-guest").apply { mkdirs() }
       val file = File(dir, "${Integer.toHexString(url.hashCode())}.js")
-      val done = CountDownLatch(1)
       var failure: Exception? = null
       BundleDownloader(http).downloadBundleFromURL(
         object : DevBundleDownloadListener {
@@ -189,6 +208,7 @@ object GuestSession {
         Request.Builder().header("expo-platform", "android")
       )
       done.await(180, TimeUnit.SECONDS)
+      if (cancelled) throw IOException("The app was closed before it loaded.")
       if (!file.exists()) {
         throw IOException(
           failure?.message?.lineSequence()?.firstOrNull() ?: "The app's code could not be downloaded."

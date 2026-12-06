@@ -1,0 +1,25 @@
+diff --git a/android/src/main/java/com/reactnativecommunity/webview/RNCWebView.java b/android/src/main/java/com/reactnativecommunity/webview/RNCWebView.java
+index 80c68034b193a47bedb56ca527352de9548e8ac6..52136f65cde4b80ef67a21eccd3770ed9fd2ba3a 100644
+--- a/android/src/main/java/com/reactnativecommunity/webview/RNCWebView.java
++++ b/android/src/main/java/com/reactnativecommunity/webview/RNCWebView.java
+@@ -107,14 +107,18 @@ public class RNCWebView extends WebView implements LifecycleEventListener {
+         this.nestedScrollEnabled = nestedScrollEnabled;
+     }
+ 
++    // AppSketch patch: pause the page (animations, video, compositor) while the
++    // app is in the background or covered (screen locked, an app played in
++    // AppSketch). Without it every mounted WebView kept rendering behind the
++    // scenes and made the app lag on a low-end phone (Galaxy M14, 2026-12-06).
+     @Override
+     public void onHostResume() {
+-        // do nothing
++        onResume();
+     }
+ 
+     @Override
+     public void onHostPause() {
+-        // do nothing
++        onPause();
+     }
+ 
+     @Override

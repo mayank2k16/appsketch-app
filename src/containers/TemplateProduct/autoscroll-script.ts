@@ -239,3 +239,46 @@ export const SWIPE_GUARD_SCRIPT = `(function(){
   window.addEventListener('touchmove', move, { capture: true, passive: true });
   window.addEventListener('pointermove', move, { capture: true, passive: true });
 })(); true;`;
+
+/**
+ * Off-screen sites sleep. The pager keeps the neighbours' live sites
+ * loaded (a swipe lands on a site that is up), but a site that keeps
+ * animating — a ticker, a video, a GSAP loop — makes the whole screen
+ * redraw every frame even though it is off screen: on a Galaxy M14 that
+ * doubled the page's frame time (89 → 42 ms, 2026-12-06).
+ *
+ * RAF_GATE_SCRIPT runs before the page's own code (so libraries that keep
+ * a reference to requestAnimationFrame get the gated one): while paused,
+ * frame callbacks wait in a queue instead of running. PAUSE_SCRIPT also
+ * pauses the CSS / Web animations and videos that are playing;
+ * RESUME_SCRIPT plays exactly those again and releases the queued frames.
+ */
+export const RAF_GATE_SCRIPT = `(function(){
+  if (window.__asGate) return; window.__asGate = true;
+  var raf = window.requestAnimationFrame && window.requestAnimationFrame.bind(window);
+  if (!raf) return;
+  window.__asRaf = raf; window.__asQueue = [];
+  window.requestAnimationFrame = function(cb){
+    if (window.__asPaused) { window.__asQueue.push(cb); return -1; }
+    return raf(cb);
+  };
+})(); true;`;
+
+export const PAUSE_SCRIPT = `(function(){
+  if (window.__asPaused) return; window.__asPaused = true;
+  var anims = [], vids = [];
+  try { (document.getAnimations ? document.getAnimations() : []).forEach(function(a){
+    if (a.playState === 'running') { a.pause(); anims.push(a); } }); } catch (e) {}
+  try { document.querySelectorAll('video').forEach(function(v){
+    if (!v.paused) { v.pause(); vids.push(v); } }); } catch (e) {}
+  window.__asPausedAnims = anims; window.__asPausedVideos = vids;
+})(); true;`;
+
+export const RESUME_SCRIPT = `(function(){
+  if (!window.__asPaused) return; window.__asPaused = false;
+  (window.__asPausedAnims || []).forEach(function(a){ try { a.play(); } catch (e) {} });
+  (window.__asPausedVideos || []).forEach(function(v){ try { v.play(); } catch (e) {} });
+  window.__asPausedAnims = []; window.__asPausedVideos = [];
+  var q = window.__asQueue || []; window.__asQueue = [];
+  if (window.__asRaf) q.forEach(function(cb){ window.__asRaf(cb); });
+})(); true;`;

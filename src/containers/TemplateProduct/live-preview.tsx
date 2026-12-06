@@ -13,7 +13,10 @@ import { F } from '@/lib/fonts';
 
 import {
   FIT_SCRIPT,
+  PAUSE_SCRIPT,
+  RAF_GATE_SCRIPT,
   READY_SCRIPT,
+  RESUME_SCRIPT,
   SWIPE_GUARD_SCRIPT,
 } from './autoscroll-script';
 import { DotVeil } from './dot-loader';
@@ -149,9 +152,19 @@ const LiveWeb = React.memo(function LiveWeb(
   const vw = p.device === 'mobile' ? p.size.width : VIEWPORT[p.device];
   const scale = p.size.width / vw;
   const frame = { width: vw, height: p.size.height / scale };
+  const [ready, setReady] = React.useState(false);
   const onMessage = (e: WebViewMessageEvent) => {
-    if (e.nativeEvent.data.includes('"as":"ready"')) reveal();
+    if (e.nativeEvent.data.includes('"as":"ready"')) {
+      reveal();
+      setReady(true);
+    }
   };
+  // Off-screen sites sleep once their first screen has painted, and wake
+  // the moment their page is the centred one (autoscroll-script.ts).
+  React.useEffect(() => {
+    if (!ready) return;
+    ref.current?.injectJavaScript(p.interactive ? RESUME_SCRIPT : PAUSE_SCRIPT);
+  }, [ready, p.interactive]);
   return (
     <Animated.View
       pointerEvents={p.interactive ? 'auto' : 'none'}
@@ -164,6 +177,7 @@ const LiveWeb = React.memo(function LiveWeb(
           ref={ref}
           source={{ uri: p.url }}
           style={s.web}
+          injectedJavaScriptBeforeContentLoaded={RAF_GATE_SCRIPT}
           injectedJavaScript={SCRIPT}
           onLoad={onLoad}
           onMessage={onMessage}

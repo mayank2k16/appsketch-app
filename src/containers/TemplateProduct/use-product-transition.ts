@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
 import * as React from 'react';
 import { BackHandler } from 'react-native';
 import {
@@ -130,11 +130,18 @@ export function useProductTransition(params: Params) {
     setLanded(true);
   }, []);
 
+  const navigation = useNavigation();
+  // Pop THIS page, not whatever is on top. `router.back()` pops the top of
+  // the stack: if a screen had been pushed over the page (Run it live opens
+  // /app-preview), Back closed that screen and left this one faded out but
+  // mounted — invisible, its live sites still rendering behind Home
+  // (Galaxy M14, 2026-12-06). goBack() from this screen's own navigation
+  // removes this route.
   const onDone = React.useCallback(() => {
     clearPendingTemplate(templateKey);
-    if (router.canGoBack()) router.back();
+    if (navigation.canGoBack()) navigation.goBack();
     else router.replace('/home' as never);
-  }, [router, templateKey]);
+  }, [navigation, router, templateKey]);
 
   // The open choreography, once (a rotation must not replay it).
   const opened = React.useRef(false);
@@ -150,17 +157,20 @@ export function useProductTransition(params: Params) {
     runClose(m, { shrink, onDone });
   }, [m, fromTile, currentKey, templateKey, onDone]);
 
-  useBackHandler(close);
+  useBackHandler(close, navigation.isFocused);
   return { m, landed, close };
 }
 
-/** Android back runs the close choreography instead of popping instantly. */
-function useBackHandler(close: () => void) {
+/** Android back runs the close choreography instead of popping instantly —
+ *  only while this page is the screen on top; otherwise the screen above
+ *  handles its own Back. */
+function useBackHandler(close: () => void, isFocused: () => boolean) {
   React.useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!isFocused()) return false;
       close();
       return true;
     });
     return () => sub.remove();
-  }, [close]);
+  }, [close, isFocused]);
 }
