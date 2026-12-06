@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import * as React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -45,18 +45,26 @@ type Props = {
 function Glass({ dark }: { dark: boolean }) {
   return (
     <>
-      <BlurView
-        intensity={dark ? 40 : 60}
-        tint={dark ? 'dark' : 'light'}
-        style={StyleSheet.absoluteFill}
-      />
+      {/* Android's BlurView does not blur: a near-opaque fill there. */}
+      {Platform.OS === 'android' ? null : (
+        <BlurView
+          intensity={dark ? 40 : 60}
+          tint={dark ? 'dark' : 'light'}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
       <View
         style={[
           StyleSheet.absoluteFill,
           {
-            backgroundColor: dark
-              ? 'rgba(17,17,19,0.35)'
-              : 'rgba(255,255,255,0.45)',
+            backgroundColor:
+              Platform.OS === 'android'
+                ? dark
+                  ? 'rgba(22,22,24,0.92)'
+                  : 'rgba(250,250,249,0.92)'
+                : dark
+                  ? 'rgba(17,17,19,0.35)'
+                  : 'rgba(255,255,255,0.45)',
           },
         ]}
       />
