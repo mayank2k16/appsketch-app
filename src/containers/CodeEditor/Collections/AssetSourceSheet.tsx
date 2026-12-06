@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/ui';
 import type { AppColors } from '@/lib/theme';
@@ -83,6 +84,7 @@ export function AssetSourceSheet({
   onClose: () => void;
 }) {
   const light = colors.statusBar !== 'light-content';
+  const insets = useSafeAreaInsets();
   return (
     <Modal
       visible={visible}
@@ -102,6 +104,7 @@ export function AssetSourceSheet({
             {
               backgroundColor: colors.codeEditorSurface,
               borderColor: colors.codeEditorBorder,
+              paddingBottom: Math.max(insets.bottom, 16) + 12,
             },
           ]}
         >
@@ -137,7 +140,6 @@ const st = StyleSheet.create({
     borderTopLeftRadius: 18,
     borderTopRightRadius: 18,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingBottom: 28,
   },
   title: {
     fontSize: 11,

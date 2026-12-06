@@ -205,6 +205,21 @@ export function buildWebBuildWsUrl(buildId: number | string): string {
   return `${wsBase()}ws/webbuild/${buildId}/`;
 }
 
+/** A mobile app's finished installable: one build makes both the APK and
+ *  the Play Store bundle (AAB). */
+export type AppBinary = { url: string; aab_url: string | null };
+
+/** The build running now, and the APK/AAB built from the code as it stands
+ *  (`current_apk`, null when the code changed since). */
+export async function getAppBuilds(
+  tenantId: number | string
+): Promise<{ active: unknown; current_apk: AppBinary | null }> {
+  const { data } = await authenticatedClient.get(
+    `api/builder/coder/${tenantId}/build/active/`
+  );
+  return data;
+}
+
 /** Raw byte/text stream, NOT JSON — a real interactive shell on the
  * workspace's build host (ported from Vite's `Terminal.jsx`). */
 export function buildTerminalWsUrl(tenantId: number | string): string {

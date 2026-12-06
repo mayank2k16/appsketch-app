@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CollectionOption } from '@/api/coder';
 import { getCollectionOptions } from '@/api/coder';
@@ -51,6 +52,7 @@ export function RefPicker({
   const [opts, setOpts] = React.useState<CollectionOption[]>([]);
   const [label, setLabel] = React.useState('');
   const [loading, setLoading] = React.useState(false);
+  const insets = useSafeAreaInsets();
 
   // Resolve the label for the value we already hold, so a closed picker reads
   // "Anna Roy" and not "#41".
@@ -188,6 +190,7 @@ export function RefPicker({
               {
                 backgroundColor: colors.codeEditorSurface,
                 borderColor: colors.codeEditorBorder,
+                paddingBottom: insets.bottom,
               },
             ]}
           >

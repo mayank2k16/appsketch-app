@@ -15,6 +15,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type {
   Collection,
@@ -165,6 +166,7 @@ export function CollectionsScreen() {
   const activeSub = light ? 'rgba(255,255,255,0.64)' : t.textSub;
   const { params } = useCodeEditor();
   const tenantId = params.tenantId;
+  const insets = useSafeAreaInsets();
 
   const [tab, setTab] = React.useState<'db' | 'apis'>('db');
   const [collections, setCollections] = React.useState<Collection[]>([]);
@@ -387,7 +389,10 @@ export function CollectionsScreen() {
               toggling={toggling === item.id}
             />
           )}
-          contentContainerStyle={{ padding: 12 }}
+          contentContainerStyle={{
+            padding: 12,
+            paddingBottom: insets.bottom + 12,
+          }}
           ListEmptyComponent={
             <Text
               style={{ color: t.textSub, textAlign: 'center', marginTop: 24 }}
@@ -479,7 +484,10 @@ export function CollectionsScreen() {
                 <FlashList
                   data={filteredRows ?? []}
                   keyExtractor={(r) => String(r.id)}
-                  contentContainerStyle={{ padding: 12 }}
+                  contentContainerStyle={{
+                    padding: 12,
+                    paddingBottom: insets.bottom + 12,
+                  }}
                   renderItem={({ item }) => (
                     <PressableScale
                       scaleTo={0.98}

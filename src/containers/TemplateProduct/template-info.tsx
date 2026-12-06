@@ -56,9 +56,7 @@ function EcosystemApps({ apps, t }: { apps: EcoApp[]; t: PageTheme }) {
       </Text>
       {apps.map((app) => (
         <View key={app.id} style={[s.row, { borderColor: t.edge }]}>
-          <Text numberOfLines={1} style={[s.rowTitle, { color: t.ink }]}>
-            {app.title}
-          </Text>
+          <Text style={[s.rowTitle, { color: t.ink }]}>{app.title}</Text>
           <Text style={[s.rowMeta, { color: t.muted }]}>
             {app.label || (app.app_type === 'mobile' ? 'App' : 'Website')}
           </Text>

@@ -53,10 +53,7 @@ export function Ratings({
     >
       <View style={s.summary}>
         <View style={s.avg}>
-          <Text
-            style={[s.avgBig, !count && s.avgNew, { color: t.ink }]}
-            numberOfLines={1}
-          >
+          <Text style={[s.avgBig, !count && s.avgNew, { color: t.ink }]}>
             {count ? ratings!.average.toFixed(1) : 'New'}
           </Text>
           <Text style={[s.avgSmall, { color: t.muted }]}>
@@ -73,7 +70,7 @@ export function Ratings({
         reviews.slice(0, 5).map((r) => (
           <View key={r.id} style={[s.review, { backgroundColor: t.chip }]}>
             <View style={s.reviewTop}>
-              <Text style={[s.reviewTitle, { color: t.ink }]} numberOfLines={1}>
+              <Text style={[s.reviewTitle, { color: t.ink }]}>
                 {r.title || r.author}
               </Text>
               <Text style={[s.meta, { color: t.muted }]}>

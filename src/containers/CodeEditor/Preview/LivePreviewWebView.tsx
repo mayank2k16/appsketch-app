@@ -1,12 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import * as React from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type WebViewType from 'react-native-webview';
 import type { WebViewMessageEvent } from 'react-native-webview';
 
 import { EtaCanvas } from '@/components/eta';
 import { PressableScale } from '@/components/ui';
+import { isPlanOfferUrl, PREVIEW_QUIET_JS } from '@/lib/preview-quiet';
 import type { AppColors } from '@/lib/theme';
 import { toast } from '@/lib/toast';
 
@@ -137,8 +140,10 @@ export function LivePreviewWebView({
   colors: AppColors;
   tenantId: string;
 }) {
+  const router = useRouter();
   const { send } = useCodeEditor();
   const { colorScheme } = useColorScheme();
+  const insets = useSafeAreaInsets();
 
   const [status, setStatus] = React.useState<'loading' | 'loaded' | 'error'>(
     'loading'
@@ -204,8 +209,15 @@ export function LivePreviewWebView({
               ref={webviewRef}
               source={{ uri: url }}
               style={StyleSheet.absoluteFill}
-              injectedJavaScriptBeforeContentLoaded={VIEWPORT_LOCK_JS}
+              injectedJavaScriptBeforeContentLoaded={
+                PREVIEW_QUIET_JS + VIEWPORT_LOCK_JS
+              }
               injectedJavaScript={COMBINED_INJECTED_JS}
+              onShouldStartLoadWithRequest={(req: { url: string }) => {
+                if (!isPlanOfferUrl(req.url)) return true;
+                router.push('/(tabs)/pricing' as never);
+                return false;
+              }}
               onMessage={handleMessage}
               // Only a retry after an error re-covers the canvas; links the
               // user follows inside a loaded app don't bring the loader back.
@@ -291,6 +303,7 @@ export function LivePreviewWebView({
             {
               backgroundColor: colors.codeEditorSurface,
               borderColor: colors.codeEditorDanger,
+              bottom: insets.bottom + 10,
             },
           ]}
         >
@@ -331,7 +344,6 @@ const st = StyleSheet.create({
     position: 'absolute',
     left: 10,
     right: 10,
-    bottom: 10,
     borderWidth: 1,
     borderRadius: 12,
     padding: 10,

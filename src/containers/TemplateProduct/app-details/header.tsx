@@ -55,10 +55,8 @@ export function DetailsHeader({
       <View style={s.row}>
         {icon ? <Image source={{ uri: icon }} style={s.icon} /> : null}
         <View style={s.names}>
-          <Text style={[s.title, { color: t.ink }]} numberOfLines={2}>
-            {title}
-          </Text>
-          <Text style={[s.sub, { color: t.muted }]} numberOfLines={1}>
+          <Text style={[s.title, { color: t.ink }]}>{title}</Text>
+          <Text style={[s.sub, { color: t.muted }]}>
             {(template.kind === 'code' && template.category) || 'Mobile app'}
           </Text>
         </View>
@@ -85,9 +83,7 @@ export function DetailsHeader({
                 <Text style={[s.statBig, { color: t.ink }]}>{x.big}</Text>
               ) : null}
             </View>
-            <Text style={[s.statSmall, { color: t.muted }]} numberOfLines={1}>
-              {x.small}
-            </Text>
+            <Text style={[s.statSmall, { color: t.muted }]}>{x.small}</Text>
           </View>
         ))}
       </View>
@@ -111,5 +107,5 @@ const s = StyleSheet.create({
   statTop: { fontFamily: F.sans700, fontSize: 9.5, letterSpacing: 0.6 },
   bigRow: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 24 },
   statBig: { fontFamily: F.sans800, fontSize: 18 },
-  statSmall: { fontFamily: F.sans500, fontSize: 10.5 },
+  statSmall: { fontFamily: F.sans500, fontSize: 10.5, textAlign: 'center' },
 });

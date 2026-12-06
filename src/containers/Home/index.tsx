@@ -24,7 +24,6 @@ import { AmbientBackground } from '@/components/ui/ambient-background';
 import { useAppStartup } from '@/lib';
 import { chromeTone, useChromeIsBlack } from '@/lib/chrome-tone';
 
-import { AgentV2 } from './AgentV2';
 import { HomeHeader } from './Header';
 import { HeroBanner } from './Hero';
 import { ShiftingDots } from './Hero/shifting-dots';
@@ -38,11 +37,7 @@ const { width: W, height: H } = Dimensions.get('window');
 /** The list's header: the hero and the prompt, with the hero's colour band
  *  behind them. Below it comes the studio feed (Studio/feed-list.tsx) — a
  *  virtualised bento whose scroll view is keyboard-aware for the prompt. */
-function HomeTop({
-  promptRef,
-}: {
-  promptRef: React.RefObject<TextInput | null>;
-}) {
+function HomeTop() {
   /** The prompt card block's position, which places the hero's colour band. */
   const [card, setCard] = React.useState<{ y: number; h: number } | null>(null);
   const focused = useIsFocused();
@@ -61,7 +56,6 @@ function HomeTop({
           <ShiftingDots width={W} height={card.y + card.h + 150} zone="hero" />
         )}
       </AmbientBackground>
-      <HeroBanner />
       <View
         onLayout={(e) => {
           const { y, height } = e.nativeEvent.layout;
@@ -70,7 +64,7 @@ function HomeTop({
           );
         }}
       >
-        <AgentV2 inputRef={promptRef} liveZone="hero" />
+        <HeroBanner />
       </View>
     </View>
   );
@@ -229,7 +223,7 @@ export function HomeScreen() {
       <HomeBackdrop dark={isDark} t={t} />
 
       <StudioFeed
-        top={<HomeTop promptRef={promptRef} />}
+        top={<HomeTop />}
         t={t}
         dark={isDark}
         bottomPad={tabBarH}

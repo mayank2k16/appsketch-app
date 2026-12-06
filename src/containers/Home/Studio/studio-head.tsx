@@ -1,5 +1,6 @@
-import * as React from 'react';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import * as React from 'react';
 import {
   Pressable,
   ScrollView,
@@ -12,7 +13,6 @@ import {
 import { PressableScale } from '@/components/ui';
 import { F } from '@/lib/fonts';
 
-import { useRouter } from 'expo-router';
 import type { HomeColors } from '../theme/HomeTheme';
 import type { StudioCategory } from './use-studio';
 
@@ -46,23 +46,6 @@ const Chip = React.memo(function Chip({
         {cat.count}
       </Text>
     </PressableScale>
-  );
-});
-
-/** The templates' introduction, before the search and the category rail,
- *  with a "See all" link to the full gallery. */
-const Intro = React.memo(function Intro({ t }: { t: HomeColors }) {
-  return (
-    <View style={s.intro}>
-      <Text style={[s.introTitle, { color: t.text }]}>
-        Start from something extraordinary
-      </Text>
-      <Text style={[s.introBody, { color: t.textSub }]}>
-        Run your entire business with 350+ Templates available with fully
-        functional CMS, admin panel, backend with 100+ Features. You can select
-        any template, customise with AI, and deploy it on your own server.
-      </Text>
-    </View>
   );
 });
 
@@ -149,7 +132,7 @@ export const SearchBar = React.memo(function SearchBar({
     s.search,
     {
       backgroundColor: dark ? 'rgba(255,255,255,0.06)' : '#FFFFFF',
-      borderColor: dark ? 'rgba(255,255,255,0.14)' : '#E2E2DE',
+      borderColor: dark ? 'rgba(255,255,255,0.24)' : '#C9C9C4',
     },
   ];
   const shown = onPressBar ? query : text;
@@ -219,7 +202,6 @@ export const StudioHead = React.memo(function StudioHead({
   }, [category, xs]);
   return (
     <View style={s.root}>
-      <Intro t={t} />
       <View onLayout={(e) => onSearchY?.(e.nativeEvent.layout.y)}>
         <SearchBar
           dark={dark}
@@ -260,22 +242,6 @@ export const StudioHead = React.memo(function StudioHead({
 });
 
 const s = StyleSheet.create({
-  // Compact and centred: a short heading over a narrow two-line-ish copy.
-  intro: { alignItems: 'center', paddingHorizontal: 28, gap: 4 },
-  introTitle: {
-    fontFamily: F.sans800,
-    fontSize: 19,
-    lineHeight: 24,
-    letterSpacing: -0.3,
-    textAlign: 'center',
-  },
-  introBody: {
-    fontFamily: F.sans400,
-    fontSize: 12.5,
-    lineHeight: 17,
-    textAlign: 'center',
-    maxWidth: 340,
-  },
   seeAll: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -305,7 +271,7 @@ const s = StyleSheet.create({
     marginHorizontal: 8,
     paddingHorizontal: 12,
     borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderCurve: 'continuous',
   },
   searchText: { textAlignVertical: 'center', lineHeight: 42 },

@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import type { TileRect } from '@/lib/template-transition';
 
 /**
@@ -76,8 +78,12 @@ type Insets = { top: number; bottom: number };
 export function pageGeometry(W: number, H: number, insets: Insets): Geometry {
   const full = W - GUTTER * 2;
   const y = insets.top + 4;
-  // Down to the home indicator (it may overlap the box's bottom padding).
-  const boxBottom = H - Math.max(GUTTER, insets.bottom - 12);
+  // iOS: down to the home indicator (it may overlap the box's bottom
+  // padding). Android: the nav bar holds buttons, so the box ends above it.
+  const boxBottom =
+    Platform.OS === 'android'
+      ? H - insets.bottom - GUTTER
+      : H - Math.max(GUTTER, insets.bottom - 12);
   const boxY = boxBottom - BOX_H;
   const height = boxY - BOX_GAP - y;
   const width = Math.min(W - HERO_MARGIN * 2, Math.round(height * HERO_RATIO));

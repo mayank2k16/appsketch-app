@@ -70,9 +70,7 @@ export function AppGallery({
           >
             <PhoneFrame uri={shot.url} w={w} dark={dark} />
             {shot.caption ? (
-              <Text style={[s.caption, { color: ink }]} numberOfLines={1}>
-                {shot.caption}
-              </Text>
+              <Text style={[s.caption, { color: ink }]}>{shot.caption}</Text>
             ) : null}
           </Animated.View>
         ))}

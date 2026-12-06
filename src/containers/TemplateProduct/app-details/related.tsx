@@ -47,10 +47,8 @@ export function Related({ items, t }: { items: CodeTemplate[]; t: PageTheme }) {
               contentPosition="top"
             />
             <View style={s.text}>
-              <Text style={[s.title, { color: t.ink }]} numberOfLines={1}>
-                {r.title}
-              </Text>
-              <Text style={[s.sub, { color: t.muted }]} numberOfLines={2}>
+              <Text style={[s.title, { color: t.ink }]}>{r.title}</Text>
+              <Text style={[s.sub, { color: t.muted }]}>
                 {r.category || (r.app_type === 'mobile' ? 'App' : 'Website')}
                 {r.description ? ` · ${r.description}` : ''}
               </Text>

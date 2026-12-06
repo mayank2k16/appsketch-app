@@ -99,9 +99,7 @@ function Highlight({ label, dark }: { label: string; dark: boolean }) {
     <View
       style={[s.chip, { backgroundColor: tone.bg, borderColor: tone.edge }]}
     >
-      <Text numberOfLines={1} style={[s.chipText, { color: tone.fg }]}>
-        {label}
-      </Text>
+      <Text style={[s.chipText, { color: tone.fg }]}>{label}</Text>
     </View>
   );
 }
@@ -157,9 +155,7 @@ function BlurbRow(p: Props & { blurb: string }) {
   const { template, t } = p;
   return (
     <View style={s.blurbRow}>
-      <Text numberOfLines={1} style={[s.body, { color: t.muted }]}>
-        {p.blurb}
-      </Text>
+      <Text style={[s.body, { color: t.muted }]}>{p.blurb}</Text>
       <PressableScale
         accessibilityLabel="More about this template"
         hitSlop={8}

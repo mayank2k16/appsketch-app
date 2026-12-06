@@ -27,6 +27,7 @@ function speakFinish(
  * Preview tab) so a Deploy kicked off from Preview keeps streaming even if
  * the user switches to Chat/Code while it runs.
  */
+// eslint-disable-next-line max-lines-per-function -- one socket lifecycle + start
 export function useBuildLog(tenantId: string) {
   const [buildId, setBuildId] = React.useState<number | null>(null);
   const [status, setStatus] = React.useState<WebBuildStatusValue | null>(null);
@@ -101,7 +102,10 @@ export function useBuildLog(tenantId: string) {
     };
   }, [buildId]);
 
-  async function startBuild(threadId?: string) {
+  /** 'upgrade' when the server says the build needs a paid plan (402). */
+  async function startBuild(
+    threadId?: string
+  ): Promise<'ok' | 'upgrade' | 'error'> {
     setDeploying(true);
     setLog('');
     setErrors([]);
@@ -110,8 +114,11 @@ export function useBuildLog(tenantId: string) {
       setBuildId(res.build_id);
       statusRef.current = 'QUEUED';
       setStatus('QUEUED');
-    } catch {
+      return 'ok';
+    } catch (e) {
       setDeploying(false);
+      const code = (e as { response?: { status?: number } })?.response?.status;
+      return code === 402 ? 'upgrade' : 'error';
     }
   }
 

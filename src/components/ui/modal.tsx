@@ -7,6 +7,7 @@ import { useColorScheme } from 'nativewind';
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Path, Svg } from 'react-native-svg';
 
 import { Text } from './text';
@@ -44,9 +45,10 @@ export const Modal = React.forwardRef(
     }: ModalProps,
     ref: ModalRef
   ) => {
+    const insets = useSafeAreaInsets();
     const detachedProps = React.useMemo(
-      () => getDetachedProps(detached),
-      [detached]
+      () => getDetachedProps(detached, insets.bottom),
+      [detached, insets.bottom]
     );
     const modal = useModal();
     const snapPoints = React.useMemo(() => _snapPoints, [_snapPoints]);
@@ -111,17 +113,19 @@ export const renderBackdrop = (props: BottomSheetBackdropProps) => (
 /**
  *
  * @param detached
+ * @param safeBottom bottom safe-area inset (Android 3-button nav, iOS home bar)
  * @returns
  *
  * @description
  * In case the modal is detached, we need to add some extra props to the modal to make it look like a detached modal.
  */
 
-const getDetachedProps = (detached: boolean) => {
+const getDetachedProps = (detached: boolean, safeBottom: number) => {
   if (detached) {
     return {
       detached: true,
-      bottomInset: 46,
+      // Clear the system nav bar on edge-to-edge Android; never below the old 46.
+      bottomInset: Math.max(46, safeBottom + 16),
       style: { marginHorizontal: 16, overflow: 'hidden' },
     } as Partial<BottomSheetModalProps>;
   }

@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/ui';
 import { F } from '@/lib/fonts';
@@ -53,7 +54,7 @@ function Header({
       </LinearGradient>
       <View style={s.headText}>
         <Text style={[s.title, { color: t.ink }]}>Make it yours</Text>
-        <Text style={[s.sub, { color: t.muted }]} numberOfLines={2}>
+        <Text style={[s.sub, { color: t.muted }]}>
           AI rebrands <Text style={{ color: t.ink }}>{name}</Text> for your
           business
         </Text>
@@ -136,8 +137,18 @@ function Footer({
   ready: boolean;
   onPress: () => void;
 }) {
+  const insets = useSafeAreaInsets();
   return (
-    <View style={[s.foot, { borderColor: t.edge, backgroundColor: t.panel }]}>
+    <View
+      style={[
+        s.foot,
+        {
+          borderColor: t.edge,
+          backgroundColor: t.panel,
+          paddingBottom: Math.max(insets.bottom, 16) + 14,
+        },
+      ]}
+    >
       <PressableScale
         haptic="press"
         disabled={!ready}
@@ -261,7 +272,6 @@ const s = StyleSheet.create({
   foot: {
     paddingHorizontal: 20,
     paddingTop: 12,
-    paddingBottom: 30,
     gap: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
   },

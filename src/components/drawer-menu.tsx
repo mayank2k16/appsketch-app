@@ -18,6 +18,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   AppearanceSwitch,
@@ -242,6 +243,9 @@ function PreferencesSection({
 
 // ─── DrawerMenu ────────────────────────────────────────────────────────────────
 export function DrawerMenu({ visible, onClose }: DrawerMenuProps) {
+  // Edge-to-edge: the panel runs under the status and nav bars, so the
+  // header and the bottom bar take the system insets (Android 3-button nav).
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const status = useAuth.use.status();
   const isGuest = status === 'guest';
@@ -389,7 +393,13 @@ export function DrawerMenu({ visible, onClose }: DrawerMenuProps) {
           ]}
         />
 
-        <View style={[st.brandHeader, { borderBottomColor: dt.bottomBorder }]}>
+        <View
+          style={[
+            st.brandHeader,
+            { borderBottomColor: dt.bottomBorder },
+            insets.top > 0 && { paddingTop: insets.top + 12 },
+          ]}
+        >
           <View style={st.brandInner}>
             <View style={st.markClip}>
               <ExpoImage
@@ -532,7 +542,10 @@ export function DrawerMenu({ visible, onClose }: DrawerMenuProps) {
         <Pressable
           style={({ pressed }) => [
             st.bottomBar,
-            { borderColor: dt.bottomBorder },
+            {
+              borderColor: dt.bottomBorder,
+              paddingBottom: 14 + insets.bottom,
+            },
             pressed && { opacity: 0.6 },
           ]}
           onPress={() => Linking.openURL('https://appsketch.ai')}

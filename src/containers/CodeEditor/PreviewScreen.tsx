@@ -14,6 +14,7 @@ import {
   useCoderTheme,
 } from '@/lib/theme';
 
+import { AppBuildButtons } from './app-build-buttons';
 import { useCodeEditor } from './CodeEditorProvider';
 import { LivePreviewWebView } from './Preview/LivePreviewWebView';
 import { MobileExpoPreview } from './Preview/MobileExpoPreview';
@@ -136,12 +137,21 @@ export function PreviewScreen() {
             color={editing ? editTint : t.textSub}
           />
         </PressableScale>
-        <DeployButton
-          deploying={deploying}
-          status={status}
-          colors={t}
-          onPress={() => startBuild(threadId ?? undefined)}
-        />
+        {params.appType === 'mobile' ? (
+          <AppBuildButtons
+            status={status}
+            deploying={deploying}
+            tenantId={params.tenantId}
+            start={() => startBuild(threadId ?? undefined)}
+          />
+        ) : (
+          <DeployButton
+            deploying={deploying}
+            status={status}
+            colors={t}
+            onPress={() => startBuild(threadId ?? undefined)}
+          />
+        )}
       </View>
 
       {params.appType === 'mobile' ? (

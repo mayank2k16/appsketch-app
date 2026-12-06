@@ -148,9 +148,14 @@ export async function fetchCodeTemplates(params: {
 export async function cloneCodeTemplate(
   templateId: number
 ): Promise<ClonedApp> {
-  const { data } = await accountClient.post<ClonedApp>('builder/coder/clone/', {
-    tenant_id: templateId,
-  });
+  // A copy runs server-side in the request (an ecosystem copies every app
+  // in it), so it can take well past the client's 10 s default — which
+  // dropped the request (nginx 499) and showed "Could not copy".
+  const { data } = await accountClient.post<ClonedApp>(
+    'builder/coder/clone/',
+    { tenant_id: templateId },
+    { timeout: 180_000 }
+  );
   return data;
 }
 

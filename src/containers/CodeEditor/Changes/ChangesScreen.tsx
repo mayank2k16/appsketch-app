@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { RepoChangedFile, RepoStatus } from '@/api/coder';
 import {
@@ -76,6 +77,7 @@ function ConnectRepoForm({ onConnected }: { onConnected: () => void }) {
   const { colorScheme } = useColorScheme();
   const t = useCoderTheme(colorScheme);
   const { params } = useCodeEditor();
+  const insets = useSafeAreaInsets();
 
   const [repoUrl, setRepoUrl] = React.useState('');
   const [token, setToken] = React.useState('');
@@ -106,7 +108,12 @@ function ConnectRepoForm({ onConnected }: { onConnected: () => void }) {
   }
 
   return (
-    <ScrollView contentContainerStyle={st.connectWrap}>
+    <ScrollView
+      contentContainerStyle={[
+        st.connectWrap,
+        { paddingBottom: insets.bottom + 24 },
+      ]}
+    >
       <Ionicons name="git-branch-outline" size={28} color={t.accent} />
       <Text style={[st.connectTitle, { color: t.text }]}>
         Connect a repository
@@ -217,6 +224,7 @@ export function ChangesScreen() {
   const t = useCoderTheme(colorScheme);
   const { params } = useCodeEditor();
   const tenantId = params.tenantId;
+  const insets = useSafeAreaInsets();
 
   const [repo, setRepo] = React.useState<RepoStatus | null>(null);
   const [checking, setChecking] = React.useState(true);
@@ -381,7 +389,10 @@ export function ChangesScreen() {
           </Text>
         </View>
       ) : (
-        <ScrollView style={{ flex: 1 }}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
+        >
           <View style={st.filesList}>
             <Text
               style={{

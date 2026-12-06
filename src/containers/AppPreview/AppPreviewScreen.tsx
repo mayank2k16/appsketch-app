@@ -20,6 +20,7 @@ import { useUseTemplate } from '@/api/templates';
 import { EtaCanvas, type EtaKind } from '@/components/eta';
 import { PressableScale } from '@/components/ui';
 import { haptic } from '@/lib/haptics';
+import { isPlanOfferUrl, PREVIEW_QUIET_JS } from '@/lib/preview-quiet';
 import { useAppTheme } from '@/lib/theme';
 import { toast } from '@/lib/toast';
 
@@ -338,6 +339,13 @@ export function AppPreviewScreen() {
                 key={reloadKey}
                 source={{ uri: url }}
                 style={StyleSheet.absoluteFill}
+                // Dev warnings stay out of the preview; crashes still show.
+                injectedJavaScriptBeforeContentLoaded={PREVIEW_QUIET_JS}
+                onShouldStartLoadWithRequest={(req: { url: string }) => {
+                  if (!isPlanOfferUrl(req.url)) return true;
+                  router.push('/(tabs)/pricing' as never);
+                  return false;
+                }}
                 // `onNavigationStateChange` (loading: boolean) drives every
                 // load — including in-app link taps — instead of
                 // onLoadStart/onLoadEnd, which is documented as unreliable

@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSheetSlide } from '@/components/ui/use-sheet-slide';
 import { F } from '@/lib/fonts';
@@ -60,6 +61,7 @@ export function ModelPickerModal({
   }
 
   const slide = useSheetSlide(visible);
+  const insets = useSafeAreaInsets();
 
   return (
     <Modal
@@ -76,7 +78,11 @@ export function ModelPickerModal({
           <Pressable
             style={[
               s.modelSheet,
-              { backgroundColor: t.sheetBg, borderColor: sheetBorder },
+              {
+                backgroundColor: t.sheetBg,
+                borderColor: sheetBorder,
+                paddingBottom: Math.max(insets.bottom, 16) + 18,
+              },
             ]}
           >
             <Text style={[s.modelSheetTitle, { color: t.text }]}>AI model</Text>
@@ -165,7 +171,6 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderBottomWidth: 0,
     padding: 18,
-    paddingBottom: 34,
     gap: 4,
   },
   modelSheetTitle: {

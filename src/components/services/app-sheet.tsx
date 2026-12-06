@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { TenantSummary } from '@/api/studio';
 import { PressableScale } from '@/components/ui';
@@ -24,6 +25,7 @@ export function AppSheet({
   onClose: () => void;
   onPick: (app: TenantSummary) => void;
 }) {
+  const insets = useSafeAreaInsets();
   return (
     <Modal
       visible={open}
@@ -38,7 +40,12 @@ export function AppSheet({
             <Text style={[st.done, { color: s.text }]}>Done</Text>
           </PressableScale>
         </View>
-        <ScrollView contentContainerStyle={st.body}>
+        <ScrollView
+          contentContainerStyle={[
+            st.body,
+            { paddingBottom: 40 + insets.bottom },
+          ]}
+        >
           <AppPicker s={s} value={value} onChange={onPick} />
         </ScrollView>
       </View>
@@ -58,5 +65,5 @@ const st = StyleSheet.create({
   },
   title: { fontFamily: F.sans700, fontSize: 17 },
   done: { fontFamily: F.sans600, fontSize: 15 },
-  body: { padding: 16, paddingBottom: 40 },
+  body: { padding: 16 },
 });

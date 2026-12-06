@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as React from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   deleteTemplateApp,
@@ -179,7 +180,7 @@ function AppRow({
         )}
       </View>
       <View style={s.flex}>
-        <Text style={[s.rowTitle, { color: t.ink }]} numberOfLines={1}>
+        <Text style={[s.rowTitle, { color: t.ink }]}>
           {app.title || 'Untitled app'}
         </Text>
         <Text style={[s.rowSub, { color: t.muted }]}>{kind}</Text>
@@ -289,8 +290,17 @@ function Head({
 }
 
 function ContinueFoot({ t, onPress }: { t: PageTheme; onPress: () => void }) {
+  const insets = useSafeAreaInsets();
   return (
-    <View style={[s.foot, { borderColor: t.edge }]}>
+    <View
+      style={[
+        s.foot,
+        {
+          borderColor: t.edge,
+          paddingBottom: Math.max(insets.bottom, 16) + 14,
+        },
+      ]}
+    >
       <PressableScale haptic="press" onPress={onPress} style={s.ctaWrap}>
         <LinearGradient
           colors={GRADIENT}
@@ -427,7 +437,6 @@ const s = StyleSheet.create({
   foot: {
     paddingHorizontal: 20,
     paddingTop: 12,
-    paddingBottom: 30,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   ctaWrap: { borderRadius: 16 },

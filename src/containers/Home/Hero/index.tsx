@@ -58,7 +58,7 @@ function WhiteHeading() {
   return (
     <View style={s.headingWrap}>
       <Text style={[s.heading, s.headingWhite, { color: INK }]}>
-        Create unlimited
+        {'Start from\nsomething'}
       </Text>
       <View style={s.brandLine}>
         <GradientText
@@ -66,7 +66,7 @@ function WhiteHeading() {
           colors={WHITE_RAMP}
           locations={[0, 0.48, 1]}
         >
-          beautiful apps.
+          extraordinary.
         </GradientText>
       </View>
     </View>
@@ -84,17 +84,18 @@ function HeroContent({ t, dark }: { t: HomeColors; dark: boolean }) {
     <View style={[s.content, { pointerEvents: 'box-none' }]}>
       {dark ? (
         <View style={s.headingWrap}>
-          <HeadingLine text="Create unlimited" t={t} />
-          <BrandHeadingLine text="beautiful apps." />
+          <HeadingLine text="Start from" t={t} />
+          <HeadingLine text="something" t={t} />
+          <BrandHeadingLine text="extraordinary." />
         </View>
       ) : (
         <WhiteHeading />
       )}
 
       <Text style={[s.subtitle, { color: t.textSub }]}>
-        {
-          'Write anything and the agentic workspace\ncompiles your dream interface in real-time.'
-        }
+        Run your entire business with 350+ Templates available with fully
+        functional CMS, admin panel, backend with 100+ Features. You can select
+        any template, customise with AI, and deploy it on your own server.
       </Text>
     </View>
   );
@@ -173,6 +174,6 @@ const s = StyleSheet.create({
     fontSize: 15,
     textAlign: 'center',
     lineHeight: 23,
-    marginBottom: 4,
+    marginBottom: 18,
   },
 });

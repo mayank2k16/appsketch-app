@@ -44,9 +44,7 @@ export function Info({
           ]}
         >
           <Text style={[s.k, { color: t.muted }]}>{k}</Text>
-          <Text style={[s.v, { color: t.ink }]} numberOfLines={1}>
-            {v}
-          </Text>
+          <Text style={[s.v, { color: t.ink }]}>{v}</Text>
         </View>
       ))}
     </Section>

@@ -216,9 +216,7 @@ function Facts({
         >
           <Text style={[s.factK, { color: t.muted }]}>{f.k}</Text>
           <Text style={[s.factV, { color: t.ink }]}>{f.v}</Text>
-          <Text style={[s.factSmall, { color: t.muted }]} numberOfLines={1}>
-            {f.small}
-          </Text>
+          <Text style={[s.factSmall, { color: t.muted }]}>{f.small}</Text>
         </View>
       ))}
     </View>
@@ -273,10 +271,7 @@ function Area({
           <View style={s.itemText}>
             <Text style={[s.itemLabel, { color: t.ink }]}>{it.label}</Text>
             {it.detail && showDetail ? (
-              <Text
-                style={[s.itemDetail, { color: t.muted }]}
-                numberOfLines={2}
-              >
+              <Text style={[s.itemDetail, { color: t.muted }]}>
                 {it.detail}
               </Text>
             ) : null}
@@ -328,6 +323,7 @@ const APP_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   server: 'server-outline',
 };
 
+// eslint-disable-next-line max-lines-per-function -- one card, header + copy + pills + shots
 function EcoApp({ app, t }: { app: EcosystemApp; t: PageTheme }) {
   const [open, setOpen] = React.useState(false);
   const shots = (app.screenshots ?? []).filter((x) => x?.url).slice(0, 3);
@@ -356,7 +352,7 @@ function EcoApp({ app, t }: { app: EcosystemApp; t: PageTheme }) {
           <Text style={[s.areaTitle, { color: t.ink }]}>
             {app.label || app.title}
           </Text>
-          <Text style={[s.itemDetail, { color: t.muted }]} numberOfLines={1}>
+          <Text style={[s.itemDetail, { color: t.muted }]}>
             {app.title}
             {app.is_home ? ' · home app' : ''} · {kind}
           </Text>

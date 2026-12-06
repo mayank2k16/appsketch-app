@@ -12,6 +12,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSheetSlide } from '@/components/ui/use-sheet-slide';
 import { F } from '@/lib/fonts';
@@ -84,6 +85,7 @@ export function UpgradeSheet({ visible, onClose, t, modelLabel, body }: Props) {
       : 'Upgrade your plan to continue.');
 
   const slide = useSheetSlide(visible);
+  const insets = useSafeAreaInsets();
 
   return (
     <Modal
@@ -103,6 +105,7 @@ export function UpgradeSheet({ visible, onClose, t, modelLabel, body }: Props) {
               {
                 backgroundColor: t.sheetBg,
                 borderColor: dark ? t.agentInputBorder : WHITE.border,
+                paddingBottom: Math.max(insets.bottom, 16) + 20,
               },
             ]}
           >
@@ -149,7 +152,6 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderBottomWidth: 0,
     padding: 22,
-    paddingBottom: 36,
     alignItems: 'center',
   },
   iconWrap: {
