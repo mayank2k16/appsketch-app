@@ -84,8 +84,8 @@ export function DetailsBox(p: Props) {
             {
               backgroundColor: ANDROID
                 ? p.dark
-                  ? 'rgba(22,22,24,0.94)'
-                  : 'rgba(250,250,249,0.94)'
+                  ? 'rgb(22,22,24)'
+                  : 'rgb(250,250,249)'
                 : p.dark
                   ? 'rgba(17,17,19,0.3)'
                   : 'rgba(255,255,255,0.32)',

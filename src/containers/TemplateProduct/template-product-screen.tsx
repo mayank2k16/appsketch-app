@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
 import * as React from 'react';
-import { StyleSheet, useWindowDimensions } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   type SharedValue,
@@ -12,7 +12,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { MarketTemplate } from '@/api/templates';
 import { EtaOverlay } from '@/components/eta';
-import { thumbOf } from '@/containers/Home/TemplateReel/layout';
+import { isMobile, thumbOf } from '@/containers/Home/TemplateReel/layout';
+import { sizedImage } from '@/lib/image-url';
 import { type PendingTemplate } from '@/lib/template-transition';
 
 import { DetailsBox } from './details-box';
@@ -129,12 +130,19 @@ function useWarmNeighbours({
   x: SharedValue<number>;
 }) {
   const [warm, setWarm] = React.useState({ at: -1, n: 0 });
+  // A hero is about the window's width; the resizer rounds to the same size.
+  const posterW = useWindowDimensions().width - 24;
   React.useEffect(() => {
     for (const i of [index + 1, index - 1]) {
       const uri = list[i] ? thumbOf(list[i]) : '';
-      if (uri) void Image.prefetch(uri, 'memory-disk');
+      if (uri) {
+        void Image.prefetch(uri, 'memory-disk');
+        // The neighbour's hero poster (hero-card SitePoster / the flight),
+        // so a swipe lands on a ready picture.
+        void Image.prefetch(sizedImage(uri, posterW), 'memory-disk');
+      }
     }
-  }, [list, index]);
+  }, [list, index, posterW]);
   const n = warm.at === index ? warm.n : 0;
   React.useEffect(() => {
     if (n >= 2) return;
@@ -253,7 +261,16 @@ function windowOf(list: readonly MarketTemplate[], settled: number) {
  *  on `settled` only, so a release changes no hero's props: a page swiped
  *  to turns 'on' (its own WebView, autoscroll) once it has landed. */
 function loadOf(st: State, key: string, i: number) {
+  // Android: the open animation runs alone — the live site starts loading
+  // once the hero has landed (the tile's screenshot is what flew in).
+  if (Platform.OS === 'android' && !st.landed) return 'off' as const;
   if (i === st.settled) return 'on' as const;
+  // Android: only the settled page runs a live site. Warm and kept-alive
+  // neighbours were extra Chromium renderers loading, rasterising and
+  // compositing (WebViewFunctor::drawGl up to 185 ms a frame) under every
+  // swipe on a Galaxy M14; a neighbour shows its screenshot poster
+  // (hero-card SitePoster, prefetched) and goes live once it is settled on.
+  if (Platform.OS === 'android') return 'off' as const;
   const d = i - st.settled;
   const mounted =
     st.live.has(key) || (d === 1 && st.warm >= 1) || (d === -1 && st.warm >= 2);
@@ -324,6 +341,8 @@ function Overlays({ s: st, p }: { s: State; p: PageProps }) {
           seed={p.entry.template.key}
           dark={st.dark}
           dots={!!liveUrlOf(p.entry.template)}
+          thumb={thumbOf(p.entry.template) || undefined}
+          site={!isMobile(p.entry.template)}
           rect={p.entry.rect}
           to={heroRectOf(p.entry.template, st.g)}
           m={st.m}

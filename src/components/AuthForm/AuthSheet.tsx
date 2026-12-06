@@ -102,6 +102,9 @@ export function AuthSheet({
       animationType="fade"
       onRequestClose={close}
       statusBarTranslucent
+      // Edge-to-edge under the nav bar too: without it Android's dialog
+      // window ran past the screen bottom and the insets padding missed.
+      navigationBarTranslucent
     >
       <KeyboardAvoidingView
         style={{ flex: 1, justifyContent: 'flex-end' }}

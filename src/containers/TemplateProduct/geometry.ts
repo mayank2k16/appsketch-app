@@ -12,7 +12,7 @@ import type { TileRect } from '@/lib/template-transition';
  *   │▐ │ (X)                                                │ ▐│
  *   │▐ │                                                    │ ▐│
  *   │▐ └─────────────── down to the box ─────────────────────┘ ▐│
- *   │ ┌─ box (frosted glass): kind · tags · devices / blurb / CTAs ┐│
+ *   │ ┌─ box (frosted glass): kind · tags · devices / pills / CTAs ┐│
  *   │ └─────────────────────────────────────────────────────────┘ │
  *   └─────────────────────── home indicator ─────────────────────┘
  *
@@ -30,8 +30,9 @@ export const PEEK = 4;
 export const HERO_RADIUS = 15;
 /** The details box's corner radius. */
 export const BOX_RADIUS = 13;
-/** The details box's height: everything in it fits, no scrolling. */
-const BOX_H = 132;
+/** The details box: 11 pad + 26 kind/tags row + 8 + 26 feature pills + 8
+ *  air + 50 CTAs + 11 pad + 6 — compact, so the hero gets the height. */
+const BOX_H = 146;
 const BOX_GAP = 8;
 /** The hero's width : height — a little wider than a phone. */
 const HERO_RATIO = 0.58;

@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { PressableScale } from '@/components/ui';
 import { F } from '@/lib/fonts';
@@ -18,27 +17,41 @@ import { useStudioActions } from './studio-context';
  * when the live budget picks them), under one heading, with a "Create
  * yours" pill at the foot. It is the only black in the feed; as it scrolls
  * through the viewport, Home turns the header and the tab bar black with it
- * (see `chromeTone`). Faint neutral spotlights (static SVG) give the black
+ * (see `chromeTone`). Faint neutral spotlights (native radial gradients) give the black
  * some depth. Three App Store-style story cards (story-card.tsx) sit
  * between its rows: after the first group, about 60% down, and at the end.
  */
 
-const Spotlight = React.memo(function Spotlight({ h }: { h: number }) {
+/** The two faint spotlights, as native radial gradients (the same
+ *  centres, radii and stops the SVG had). The SVG spanned the whole
+ *  section, ~11 000 px tall: react-native-svg draws on the CPU into a
+ *  bitmap that size (48 MB) and Android re-uploaded it to the GPU on EVERY
+ *  frame, flushing every other image out of the texture cache — Home, and
+ *  any page drawn over it, ran at ~1 fps on a Galaxy M14 (2026-12-06). A
+ *  view background gradient is drawn by the GPU directly. */
+const SPOT_1 =
+  'radial-gradient(ellipse 60% 60% at 50% 22%, rgba(255,255,255,0.09) 0%, rgba(255,255,255,0) 100%)';
+const SPOT_2 =
+  'radial-gradient(ellipse 55% 55% at 50% 72%, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0) 100%)';
+
+const Spotlight = React.memo(function Spotlight() {
   return (
-    <Svg width={W} height={h} style={StyleSheet.absoluteFill}>
-      <Defs>
-        <RadialGradient id="showcase-spot" cx="50%" cy="22%" r="60%">
-          <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.09} />
-          <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-        </RadialGradient>
-        <RadialGradient id="showcase-spot-2" cx="50%" cy="72%" r="55%">
-          <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.07} />
-          <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Rect width={W} height={h} fill="url(#showcase-spot)" />
-      <Rect width={W} height={h} fill="url(#showcase-spot-2)" />
-    </Svg>
+    <>
+      <View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          { experimental_backgroundImage: SPOT_1 },
+        ]}
+      />
+      <View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          { experimental_backgroundImage: SPOT_2 },
+        ]}
+      />
+    </>
   );
 });
 
@@ -64,7 +77,7 @@ export const Showcase = React.memo(function Showcase({
   const { create } = useStudioActions();
   return (
     <View style={[s.root, { height: h }]}>
-      <Spotlight h={h} />
+      <Spotlight />
       <Head />
       <View style={s.rows}>
         {blocks.map((b, i) =>

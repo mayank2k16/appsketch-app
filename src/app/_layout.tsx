@@ -16,9 +16,10 @@ import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useColorScheme } from 'nativewind';
 import React from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { APIProvider } from '@/api';
 import { EtaOverlay } from '@/components/eta';
@@ -103,61 +104,86 @@ function RootLayoutContent() {
   if (!fontsLoaded) return null;
 
   return (
-    <Stack
-      initialRouteName="splash"
-      // React Navigation renders each screen on an opaque card that defaults to
-      // the nav theme's `background` — which is WHITE here (`useThemeConfig`
-      // returns LightTheme regardless of scheme). Screens paint their own dark
-      // backgrounds, so during a push/replace, and for the frame or two before
-      // a heavy screen's first paint, that white card was visible as a flash.
-      // Pin the card to the same background the screens actually use.
-      screenOptions={{ contentStyle: { backgroundColor: screenBg } }}
-    >
-      <Stack.Screen name="splash" options={{ headerShown: false }} />
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      {/* The splash irises into the canvas the welcome screen starts on, so
+    <>
+      <Stack
+        initialRouteName="splash"
+        // React Navigation renders each screen on an opaque card that defaults to
+        // the nav theme's `background` — which is WHITE here (`useThemeConfig`
+        // returns LightTheme regardless of scheme). Screens paint their own dark
+        // backgrounds, so during a push/replace, and for the frame or two before
+        // a heavy screen's first paint, that white card was visible as a flash.
+        // Pin the card to the same background the screens actually use.
+        screenOptions={{ contentStyle: { backgroundColor: screenBg } }}
+      >
+        <Stack.Screen name="splash" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        {/* The splash irises into the canvas the welcome screen starts on, so
           it arrives with no stack animation. */}
-      <Stack.Screen
-        name="welcome"
-        options={{ headerShown: false, animation: 'none' }}
-      />
-      <Stack.Screen name="login" options={{ headerShown: false }} />
-      <Stack.Screen name="(app)" options={{ headerShown: false }} />
-      <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-      <Stack.Screen name="cms" options={{ headerShown: false }} />
-      <Stack.Screen name="app-preview" options={{ headerShown: false }} />
-      <Stack.Screen name="scan" options={{ headerShown: false }} />
-      <Stack.Screen name="open" options={{ headerShown: false }} />
-      <Stack.Screen name="about" options={{ headerShown: false }} />
-      <Stack.Screen name="contact" options={{ headerShown: false }} />
-      <Stack.Screen name="code-editor" options={{ headerShown: false }} />
-      <Stack.Screen name="privacy-policy" options={{ headerShown: false }} />
-      <Stack.Screen name="tnc" options={{ headerShown: false }} />
-      {/* `/pricing` is a tab now; Marketplace is a pushed screen. */}
-      <Stack.Screen name="marketplace" options={{ headerShown: false }} />
-      <Stack.Screen name="profile" options={{ headerShown: false }} />
-      {/* Services cart (Razorpay) and domains — docs/domains.md. */}
-      <Stack.Screen name="cart" options={{ headerShown: false }} />
-      <Stack.Screen name="domains" options={{ headerShown: false }} />
-      <Stack.Screen name="support" options={{ headerShown: false }} />
-      <Stack.Screen name="support-chat" options={{ headerShown: false }} />
-      <Stack.Screen name="category/[name]" options={{ headerShown: false }} />
-      {/* The template product page draws its own grow-from-tile motion over
+        <Stack.Screen
+          name="welcome"
+          options={{ headerShown: false, animation: 'none' }}
+        />
+        <Stack.Screen name="login" options={{ headerShown: false }} />
+        <Stack.Screen name="(app)" options={{ headerShown: false }} />
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+        <Stack.Screen name="cms" options={{ headerShown: false }} />
+        <Stack.Screen name="app-preview" options={{ headerShown: false }} />
+        <Stack.Screen name="scan" options={{ headerShown: false }} />
+        <Stack.Screen name="open" options={{ headerShown: false }} />
+        <Stack.Screen name="about" options={{ headerShown: false }} />
+        <Stack.Screen name="contact" options={{ headerShown: false }} />
+        <Stack.Screen name="code-editor" options={{ headerShown: false }} />
+        <Stack.Screen name="privacy-policy" options={{ headerShown: false }} />
+        <Stack.Screen name="tnc" options={{ headerShown: false }} />
+        {/* `/pricing` is a tab now; Marketplace is a pushed screen. */}
+        <Stack.Screen name="marketplace" options={{ headerShown: false }} />
+        <Stack.Screen name="profile" options={{ headerShown: false }} />
+        {/* Services cart (Razorpay) and domains — docs/domains.md. */}
+        <Stack.Screen name="cart" options={{ headerShown: false }} />
+        <Stack.Screen name="domains" options={{ headerShown: false }} />
+        <Stack.Screen name="support" options={{ headerShown: false }} />
+        <Stack.Screen name="support-chat" options={{ headerShown: false }} />
+        <Stack.Screen name="category/[name]" options={{ headerShown: false }} />
+        {/* The template product page draws its own grow-from-tile motion over
           a still-visible Home, so: no stack animation, transparent card. */}
-      <Stack.Screen
-        name="template/[key]"
-        options={{
-          headerShown: false,
-          presentation: 'transparentModal',
-          animation: 'none',
-          gestureEnabled: false,
-          contentStyle: { backgroundColor: 'transparent' },
-        }}
-      />
-      {/* "Customise with AI" form: a native sheet over the template page. */}
-      <Stack.Screen name="customise" options={sheet([0.66, 0.94])} />
-      <Stack.Screen name="template-limit" options={sheet([0.72, 0.94])} />
-    </Stack>
+        <Stack.Screen
+          name="template/[key]"
+          options={{
+            headerShown: false,
+            presentation: 'transparentModal',
+            animation: 'none',
+            gestureEnabled: false,
+            contentStyle: { backgroundColor: 'transparent' },
+          }}
+        />
+        {/* "Customise with AI" form: a native sheet over the template page. */}
+        <Stack.Screen name="customise" options={sheet([0.66, 0.94])} />
+        <Stack.Screen name="template-limit" options={sheet([0.72, 0.94])} />
+      </Stack>
+      <NavBarScrim color={screenBg} />
+    </>
+  );
+}
+
+/** Android draws edge-to-edge, so pages ran on under the 3-button nav bar
+ *  (screenshots and cards showing through the buttons). A solid strip of
+ *  the screen colour behind the bar keeps every screen ending at its top
+ *  edge; the screens themselves already pad by the inset. */
+function NavBarScrim({ color }: { color: string }) {
+  const { bottom } = useSafeAreaInsets();
+  if (Platform.OS !== 'android' || bottom <= 0) return null;
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        height: bottom,
+        backgroundColor: color,
+      }}
+    />
   );
 }
 

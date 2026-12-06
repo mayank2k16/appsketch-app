@@ -1,5 +1,6 @@
+import { Image } from 'expo-image';
 import * as React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   interpolate,
   type SharedValue,
@@ -14,6 +15,7 @@ import {
   PhoneShell,
 } from '@/containers/Home/TemplateReel/phone-frame';
 import { F } from '@/lib/fonts';
+import { sizedImage } from '@/lib/image-url';
 
 import { AppGallery } from './app-gallery';
 import { DotSurface } from './dot-loader';
@@ -30,6 +32,7 @@ import {
 } from './live-url';
 import type { ProductMotion } from './use-product-transition';
 
+const ANDROID = Platform.OS === 'android';
 /**
  * One template's hero in the pager. A website shows its live site edge to
  * edge in a panel with big continuous corners and an orange border; an app
@@ -172,7 +175,11 @@ function OnScreen({
   children: React.ReactNode;
 }) {
   const style = useAnimatedStyle(() => ({
-    opacity: Math.abs(x.value - i) < 0.995 ? 1 : 0,
+    // Android: compositing a live WebView cost ~18 ms a frame (up to 200+)
+    // on a Galaxy M14, so it hides the moment the pager moves and the
+    // screenshot poster under it (SitePoster) carries the swipe; it shows
+    // again once the page is still. iOS keeps it until fully off screen.
+    opacity: Math.abs(x.value - i) < (ANDROID ? 0.002 : 0.995) ? 1 : 0,
   }));
   return (
     <Animated.View
@@ -232,6 +239,71 @@ function GalleryHero(p: Props) {
   );
 }
 
+/** A website's hero rests on its own screenshot (what its tile showed and
+ *  what flew in), whole across the top, until the live site fades in over
+ *  it — never a placeholder surface first. Static: nothing animates. */
+const SitePoster = React.memo(function SitePoster({
+  uri,
+  width,
+  dark,
+}: {
+  uri: string;
+  width: number;
+  dark: boolean;
+}) {
+  return (
+    <Image
+      source={{ uri: sizedImage(uri, width) }}
+      contentFit="contain"
+      contentPosition="top"
+      cachePolicy="memory-disk"
+      transition={0}
+      style={[
+        StyleSheet.absoluteFill,
+        { backgroundColor: dark ? '#111113' : '#FFFFFF' },
+      ]}
+    />
+  );
+});
+
+/** The poster under a live site is not drawn while the site covers it
+ *  (Android overdraw: poster + its paper under an opaque WebView, every
+ *  frame). It is back the moment the pager moves — the live site hides
+ *  then (OnScreen) and the poster carries the swipe. `covered` waits out
+ *  the site's fade-in first, so the backdrop never shows through. */
+function PosterUnder({
+  i,
+  x,
+  covered,
+  children,
+}: {
+  i: number;
+  x: SharedValue<number>;
+  covered: boolean;
+  children: React.ReactNode;
+}) {
+  const [settled, setSettled] = React.useState(false);
+  React.useEffect(() => {
+    if (!covered || !ANDROID) {
+      setSettled(false);
+      return;
+    }
+    const t = setTimeout(() => setSettled(true), 600);
+    return () => clearTimeout(t);
+  }, [covered]);
+  const style = useAnimatedStyle(() => ({
+    opacity: settled && Math.abs(x.value - i) < 0.002 ? 0 : 1,
+  }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, style]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
 export const HeroCard = React.memo(function HeroCard(p: Props) {
   return isAppGallery(p.template) ? (
     <GalleryHero {...p} />
@@ -240,6 +312,7 @@ export const HeroCard = React.memo(function HeroCard(p: Props) {
   );
 });
 
+// eslint-disable-next-line max-lines-per-function -- one hero, three surfaces
 function PanelHero(p: Props) {
   const st = useHeroStyles(p);
   const hero = heroRectOf(p.template, p.g);
@@ -289,7 +362,11 @@ function PanelHero(p: Props) {
       pointerEvents={on ? 'box-none' : 'none'}
       style={[s.card, rect, { borderColor: p.edge }, st.card]}
     >
-      {liveUrlOf(template) ? (
+      {liveUrlOf(template) && thumbOf(template) ? (
+        <PosterUnder i={p.i} x={p.x} covered={live}>
+          <SitePoster uri={thumbOf(template)} width={width} dark={p.dark} />
+        </PosterUnder>
+      ) : liveUrlOf(template) ? (
         <DotSurface dark={p.dark} animate={spin} />
       ) : (
         <LiveLoader seed={template.key} dark={p.dark} animate={spin} />

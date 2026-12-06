@@ -15,6 +15,7 @@ import {
 } from '@/api/templates';
 import { PressableScale } from '@/components/ui';
 import { F } from '@/lib/fonts';
+import { sizedImage } from '@/lib/image-url';
 import { toast } from '@/lib/toast';
 
 import { ALLOWANCE_KEY } from './template-slot';
@@ -163,7 +164,7 @@ function AppRow({
       <View style={[s.thumb, { backgroundColor: t.edge }]}>
         {app.thumbnail_url ? (
           <Image
-            source={{ uri: app.thumbnail_url }}
+            source={{ uri: sizedImage(app.thumbnail_url, 44) }}
             contentFit="cover"
             style={s.thumbImg}
           />

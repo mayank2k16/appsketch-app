@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { Platform } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import {
   cancelAnimation,
@@ -44,8 +45,11 @@ import type { ProductMotion } from './use-product-transition';
  */
 
 const SETTLE_MS = 380;
-/** Pages kept mounted either side of the settled one. */
-export const WINDOW = 2;
+/** Pages kept mounted either side of the settled one. Android keeps one:
+ *  every mounted page's animated styles run on each swipe frame, and a
+ *  swipe only ever shows the neighbours (the next one mounts once settled,
+ *  its poster prefetched). */
+export const WINDOW = Platform.OS === 'android' ? 1 : 2;
 /** Horizontal travel before the pager claims a drag; vertical travel that
  *  fails it on the hero (so the site keeps it). The hero decides within
  *  the first ~8pt, BEFORE the live site's own scroll view starts (≈10pt):

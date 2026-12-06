@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { CodeTemplateDetail, MarketTemplate } from '@/api/templates';
 import { thumbOf } from '@/containers/Home/TemplateReel/layout';
 import { F } from '@/lib/fonts';
+import { sizedImage } from '@/lib/image-url';
 
 import type { PageTheme } from '../theme';
 import { Section } from './section';
@@ -53,7 +54,9 @@ export function DetailsHeader({
   return (
     <Section t={t}>
       <View style={s.row}>
-        {icon ? <Image source={{ uri: icon }} style={s.icon} /> : null}
+        {icon ? (
+          <Image source={{ uri: sizedImage(icon, 72) }} style={s.icon} />
+        ) : null}
         <View style={s.names}>
           <Text style={[s.title, { color: t.ink }]}>{title}</Text>
           <Text style={[s.sub, { color: t.muted }]}>

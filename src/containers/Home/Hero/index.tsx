@@ -171,9 +171,11 @@ const s = StyleSheet.create({
 
   subtitle: {
     fontFamily: F.sans400,
-    fontSize: 15,
+    fontSize: 13,
     textAlign: 'center',
-    lineHeight: 23,
+    lineHeight: 19,
+    maxWidth: 340,
+    opacity: 0.85,
     marginBottom: 18,
   },
 });

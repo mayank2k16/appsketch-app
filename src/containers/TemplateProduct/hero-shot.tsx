@@ -8,6 +8,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { sizedImage } from '@/lib/image-url';
+
 /**
  * A mobile app's hero: its screenshot and nothing else — no WebView, no
  * live render. The image fills the panel's width at its natural aspect
@@ -61,7 +63,10 @@ export function HeroShot({ uri, size, interactive, dark, onShown }: Props) {
         style={{ backgroundColor: dark ? '#0B0B0C' : '#FFFFFF' }}
       >
         <Image
-          source={{ uri }}
+          // At the size it is drawn, not the capture's: a full-length page
+          // at 1080 × 11 000 px was re-uploaded to the GPU on every frame
+          // (~175 ms each, Galaxy M14) — it never fit the texture cache.
+          source={{ uri: sizedImage(uri, size.width) }}
           onLoad={onLoad}
           contentFit="cover"
           contentPosition="top left"

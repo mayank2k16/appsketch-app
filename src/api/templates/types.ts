@@ -101,6 +101,8 @@ export type CodeTemplate = {
   /** Up to 6 captured screens of the app, in order (Welcome, Home, …).
    *  Older backends leave it out. */
   screenshots?: TemplateScreenshot[];
+  /** What it comes with (CMS, Admin panel, Full backend…), from the list API. */
+  pills?: TemplatePill[];
 };
 
 export type TemplateScreenshot = {

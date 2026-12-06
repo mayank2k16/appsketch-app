@@ -12,6 +12,7 @@ import {
 } from 'react-native-reanimated';
 
 import { clearPendingTemplate } from '@/lib/template-transition';
+import { tabsCovered } from '@/lib/under-cover';
 
 import { GROW_SPRING } from './theme';
 
@@ -158,6 +159,7 @@ export function useProductTransition(params: Params) {
   }, [m, fromTile, currentKey, templateKey, onDone]);
 
   useBackHandler(close, navigation.isFocused);
+  useCoverTabs(m);
   return { m, landed, close };
 }
 
@@ -173,4 +175,27 @@ function useBackHandler(close: () => void, isFocused: () => boolean) {
     });
     return () => sub.remove();
   }, [close, isFocused]);
+}
+
+/** Hide the tabs under this page once it is fully up and still (see
+ *  lib/under-cover.ts); show them the moment it starts to leave. */
+function useCoverTabs(m: ProductMotion) {
+  useAnimatedReaction(
+    () =>
+      m.landed.value === 1 &&
+      m.closing.value === 0 &&
+      m.reveal.value >= 0.999 &&
+      Math.abs(m.drag.value) < 0.5
+        ? 1
+        : 0,
+    (now) => {
+      tabsCovered.value = now;
+    }
+  );
+  React.useEffect(
+    () => () => {
+      tabsCovered.value = 0;
+    },
+    []
+  );
 }

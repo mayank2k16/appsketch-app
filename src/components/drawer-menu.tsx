@@ -356,6 +356,9 @@ export function DrawerMenu({ visible, onClose }: DrawerMenuProps) {
       animationType="none"
       onRequestClose={onClose}
       statusBarTranslucent
+      // Edge-to-edge under the nav bar too: without it Android's dialog
+      // window ran past the screen bottom and the insets padding missed.
+      navigationBarTranslucent
     >
       {/* ── Backdrop ── */}
       <Animated.View

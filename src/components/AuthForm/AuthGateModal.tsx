@@ -97,6 +97,9 @@ export function AuthGateModal({ visible, onClose, onSuccess }: Props) {
       animationType="fade"
       onRequestClose={onClose}
       statusBarTranslucent
+      // Edge-to-edge under the nav bar too: without it Android's dialog
+      // window ran past the screen bottom and the insets padding missed.
+      navigationBarTranslucent
     >
       <BlurView
         intensity={45}

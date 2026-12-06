@@ -1,4 +1,5 @@
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
+import { useIsFocused } from 'expo-router';
 import * as React from 'react';
 import {
   type ScrollViewProps,
@@ -7,7 +8,6 @@ import {
   View,
 } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   type AnimatedRef,
   runOnJS,
@@ -18,6 +18,7 @@ import Animated, {
   useScrollOffset,
   useSharedValue,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useHeaderCollapse } from '../header-collapse';
 import { setOnScreen } from '../on-screen';
@@ -73,6 +74,39 @@ function useScrollComponent(animatedRef: Scroller) {
       <HomeScroller {...props} scrollRef={animatedRef} />
     ),
     [animatedRef]
+  );
+}
+
+/** Home opens at the very top. It mounts behind the Welcome screen and
+ *  the feed keeps resizing as it fills in (skeleton → rows, images, the
+ *  hero's layout), which left it half-way down after Skip. So: when Home
+ *  is first shown it goes to 0, and until the user first drags, every
+ *  resize in the next few seconds puts it back at 0. */
+function useTopOnLoad(list: React.RefObject<FlashListRef<FeedItem> | null>) {
+  const focused = useIsFocused();
+  const since = React.useRef(0);
+  const user = React.useRef(false);
+  const toTop = React.useCallback(
+    () => list.current?.scrollToOffset({ offset: 0, animated: false }),
+    [list]
+  );
+  React.useEffect(() => {
+    if (!focused || since.current) return;
+    since.current = Date.now();
+    toTop();
+  }, [focused, toTop]);
+  return React.useMemo(
+    () => ({
+      touched: () => {
+        user.current = true;
+      },
+      settle: () => {
+        if (user.current || !since.current) return;
+        if (Date.now() - since.current > 5000) return;
+        toTop();
+      },
+    }),
+    [toTop]
   );
 }
 
@@ -180,6 +214,8 @@ export function StudioFeed(props: Props) {
     setQuery: studio.setQuery,
   });
 
+  const topLock = useTopOnLoad(listRef);
+
   const listHeader = (
     <View>
       <View style={{ height: props.headerH }} />
@@ -228,8 +264,14 @@ export function StudioFeed(props: Props) {
         // every type kept its scrolled-off rows (images, text, frames)
         // mounted, and memory grew the deeper the feed was scrolled.
         maxItemsInRecyclePool={3}
+        // FlashList 2 keeps the first visible row in place when content
+        // above it changes size — as the hero and skeleton settle on first
+        // load, that dragged Home half-way down the feed (seen after Skip).
+        maintainVisibleContentPosition={{ disabled: true }}
         extraData={actions}
         onScroll={(e) => liveBudget.onScroll(e.nativeEvent.contentOffset.y)}
+        onScrollBeginDrag={topLock.touched}
+        onContentSizeChange={topLock.settle}
         onScrollEndDrag={header.snap}
         onMomentumScrollEnd={header.snap}
       />

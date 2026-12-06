@@ -12,6 +12,7 @@ import type {
   TemplateProfile,
 } from '@/api/templates';
 import { F } from '@/lib/fonts';
+import { sizedImage } from '@/lib/image-url';
 
 import type { PageTheme } from '../theme';
 import { Section } from './section';
@@ -60,7 +61,9 @@ const PLATFORM_FEATURES = [
 ];
 
 /** The platform's pills go after a template's first three, as on the web. */
-function withPlatformPills(pills?: TemplatePill[] | null): TemplatePill[] {
+export function withPlatformPills(
+  pills?: TemplatePill[] | null
+): TemplatePill[] {
   const own = pills ?? [];
   const have = new Set(own.map((p) => p.key));
   const add = PLATFORM_FEATURES.filter((f) => !have.has(f.key)).map(
@@ -367,7 +370,9 @@ function EcoApp({ app, t }: { app: EcosystemApp; t: PageTheme }) {
           {pics.map((p) => (
             <Image
               key={p.url}
-              source={{ uri: p.url }}
+              // Drawn a third of the column wide (or an 84 pt phone): the
+              // full-size capture was a huge GPU texture on every frame.
+              source={{ uri: sizedImage(p.url, phone ? 84 : 200) }}
               recyclingKey={p.url}
               style={[
                 s.shot,

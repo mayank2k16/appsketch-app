@@ -13,6 +13,7 @@ import { categoryOf, isMobile } from '@/containers/Home/TemplateReel/layout';
 import { pillTone } from '@/containers/Home/TemplateReel/pills';
 import { F } from '@/lib/fonts';
 
+import { withPlatformPills } from './app-details/included';
 import { CtaBar } from './cta-bar';
 import { DeviceSwitch } from './device-switch';
 import { type Device, liveUrlOf } from './live-url';
@@ -71,7 +72,7 @@ function Count({ p }: { p: Props }) {
 
 /** The template's own description; without one, its own category and tags
  *  (never invented copy), so there is no blank gap. */
-function blurbOf(t: MarketTemplate) {
+export function blurbOf(t: MarketTemplate) {
   const own = (t.description || '').trim();
   if (own) return own;
   const tags = t.kind === 'code' ? (t.tags ?? []) : [];
@@ -99,7 +100,16 @@ function Highlight({ label, dark }: { label: string; dark: boolean }) {
     <View
       style={[s.chip, { backgroundColor: tone.bg, borderColor: tone.edge }]}
     >
-      <Text style={[s.chipText, { color: tone.fg }]}>{label}</Text>
+      {/* One line: a long label scales down a touch instead of wrapping
+          inside the chip or ending in an ellipsis. */}
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+        style={[s.chipText, { color: tone.fg }]}
+      >
+        {label}
+      </Text>
     </View>
   );
 }
@@ -151,18 +161,46 @@ function Highlights(p: Props) {
   );
 }
 
-function BlurbRow(p: Props & { blurb: string }) {
+/** What the template comes with, as one line of pills (CMS, Admin panel,
+ *  Full backend…) and a "+N features" chip for the rest, which opens the
+ *  full details. Whole pills only: one that does not fit drops to the
+ *  hidden second line and is counted in +N, never cut. */
+function FeatureRow(p: Props) {
   const { template, t } = p;
+  const pills = React.useMemo(
+    () => withPlatformPills(template.kind === 'code' ? template.pills : null),
+    [template]
+  );
+  const [shown, setShown] = React.useState(pills.length);
+  const ys = React.useRef<number[]>([]);
+  const onPill = (i: number, y: number) => {
+    ys.current[i] = y;
+    const n = ys.current.filter((v) => v === 0).length;
+    if (n && n !== shown) setShown(n);
+  };
+  const rest = Math.max(0, pills.length - shown);
   return (
-    <View style={s.blurbRow}>
-      <Text style={[s.body, { color: t.muted }]}>{p.blurb}</Text>
+    <View style={s.featureRow}>
+      <View style={s.pills}>
+        {pills.map((pill, i) => (
+          <View
+            key={pill.key}
+            onLayout={(e) => onPill(i, e.nativeEvent.layout.y)}
+            style={[s.pill, { backgroundColor: t.chip, borderColor: t.edge }]}
+          >
+            <Text style={[s.pillText, { color: t.ink }]}>{pill.label}</Text>
+          </View>
+        ))}
+      </View>
       <PressableScale
-        accessibilityLabel="More about this template"
+        accessibilityLabel="All features of this template"
         hitSlop={8}
         onPress={() => p.onMore(template)}
         style={[s.more, { borderColor: t.outline }]}
       >
-        <Text style={[s.moreText, { color: t.ink }]}>More</Text>
+        <Text style={[s.moreText, { color: t.ink }]}>
+          {rest ? `+${rest} features` : 'More'}
+        </Text>
       </PressableScale>
     </View>
   );
@@ -172,14 +210,13 @@ export const DetailsPanel = React.memo(function DetailsPanel(p: Props) {
   const { template, t } = p;
   const style = usePanelStyle(p);
   const ctas = useCtas(template);
-  const blurb = blurbOf(template);
   return (
     <Animated.View
       pointerEvents={p.current ? 'box-none' : 'none'}
       style={[s.fill, style]}
     >
       <Highlights {...p} />
-      <BlurbRow {...p} blurb={blurb} />
+      <FeatureRow {...p} />
       <View style={s.flex} />
       <CtaBar
         t={t}
@@ -242,6 +279,28 @@ const s = StyleSheet.create({
     fontSize: 12,
     fontVariant: ['tabular-nums'],
   },
+  featureRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+    gap: 8,
+  },
+  pills: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    height: 26,
+    overflow: 'hidden',
+  },
+  pill: {
+    height: 26,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    borderWidth: 1,
+    justifyContent: 'center',
+  },
+  pillText: { fontFamily: F.sans600, fontSize: 12 },
   blurbRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -249,9 +308,9 @@ const s = StyleSheet.create({
     gap: 10,
   },
   more: {
-    height: 22,
+    height: 26,
     paddingHorizontal: 10,
-    borderRadius: 7,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     justifyContent: 'center',
   },

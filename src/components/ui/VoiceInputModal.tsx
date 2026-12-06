@@ -357,6 +357,9 @@ export function VoiceInputModal({
       transparent={false}
       onRequestClose={handleClose}
       statusBarTranslucent
+      // Edge-to-edge under the nav bar too: without it Android's dialog
+      // window ran past the screen bottom and the insets padding missed.
+      navigationBarTranslucent
     >
       <View
         style={[

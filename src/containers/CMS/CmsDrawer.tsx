@@ -63,7 +63,7 @@ export function CmsDrawer({ visible, onClose, tabs, activeTab, onSelectTab }: Cm
   }, [visible]);
 
   return (
-    <Modal visible={modalVisible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={modalVisible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.kind === 'light' ? colors.scrim : 'rgba(0,0,0,0.55)', opacity: overlayOpacity }]} pointerEvents="none" />
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
 
