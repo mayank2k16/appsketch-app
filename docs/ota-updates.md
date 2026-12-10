@@ -13,7 +13,7 @@ Added in Android build 82 / the next iOS build. Older store builds have no OTA.
 - Check on launch, no wait: an update downloads in the background and applies on the next
   cold start.
 
-Publish (only when the owner asks; none published yet):
+Publish (only when the owner asks; first one 2026-12-10, group 7cecaaf0…):
 
     APP_ENV=production npx eas-cli@27.11.0 update --channel production \
       --environment production --message "…"
