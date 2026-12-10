@@ -1,7 +1,10 @@
+import {
+  requireNativeViewManager,
+  requireOptionalNativeModule,
+} from 'expo-modules-core';
 import { useIsFocused } from 'expo-router';
 import * as React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import { requireNativeViewManager } from 'expo-modules-core';
 import Reanimated, { cubicBezier } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg';
 
@@ -222,7 +225,10 @@ const NativeDotField: React.ComponentType<{
   block: number;
   cells: number[];
 }> | null =
-  Platform.OS === 'android'
+  // Only when the installed binary has the view (Android 86+). An OTA
+  // update reaches every binary on the same runtime (8.0.0, Android 82+),
+  // and 82–85 have no AppSketchDotField: they fall back to the SVG field.
+  Platform.OS === 'android' && requireOptionalNativeModule('AppSketchDotField')
     ? requireNativeViewManager('AppSketchDotField')
     : null;
 
